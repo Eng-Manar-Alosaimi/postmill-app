@@ -374,13 +374,15 @@ export const CampaignFilterBar: FC<CampaignFilterBarProps> = ({
 const Chip: FC<{ onRemove: () => void; children: React.ReactNode }> = ({
   onRemove,
   children,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <span className="flex items-center gap-[4px] pl-[10px] pr-[6px] py-[3px] rounded-full bg-btnPrimary/15 text-btnPrimaryAccent text-[12px]">
     {children}
     <button
       type="button"
       onClick={onRemove}
-      aria-label="Remove filter"
+      aria-label={t('remove_filter', 'Remove filter')}
       className="w-[16px] h-[16px] flex items-center justify-center rounded-full hover:bg-btnPrimary/20"
     >
       <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
@@ -388,4 +390,5 @@ const Chip: FC<{ onRemove: () => void; children: React.ReactNode }> = ({
       </svg>
     </button>
   </span>
-);
+  );
+};

@@ -456,7 +456,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                       className="flex-1"
                       onClick={() => resolve('update')}
                     >
-                      Just update the post details
+                      {t('manage_update_post_details_only', 'Just update the post details')}
                     </Button>
                   </div>
                   <div className="flex-1 flex">
@@ -465,7 +465,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
                       className="flex-1"
                       onClick={() => resolve('republish')}
                     >
-                      Republish the post
+                      {t('manage_republish_post', 'Republish the post')}
                     </Button>
                   </div>
                 </div>
