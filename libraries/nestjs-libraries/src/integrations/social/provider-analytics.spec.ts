@@ -221,7 +221,9 @@ describe('Discord analytics (7.2)', () => {
       token: 'bot-token',
     } as any);
     assertAnalyticsShape(rows, 'discord');
-    expect(rows.map((r) => r.label)).toEqual(['Members']);
+    // No readable channel list here, so only the guild counts are emitted.
+    expect(rows.map((r) => r.label)).toEqual(['Members', 'Online']);
     expect(rows[0].data[0].total).toBe('1500');
+    expect(rows[1].data[0].total).toBe('300');
   });
 });

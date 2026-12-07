@@ -10,6 +10,10 @@ import {
   Sections,
 } from '@postmill-ai/backend/services/auth/permissions/permission.exception.class';
 
+vi.mock('@postmill-ai/nestjs-libraries/analytics/discord-insights.service', () => ({
+  DiscordInsightsService: class MockDiscordInsightsService {},
+}));
+
 vi.mock('@postmill-ai/nestjs-libraries/analytics/x-trends.service', () => ({
   XTrendsService: class MockXTrendsService {},
 }));
@@ -87,10 +91,12 @@ describe('PublicAnalyticsV1Controller', () => {
   let watchlistService: any;
   let shareService: any;
   let xTrendsService: any;
+  let discordService: any;
 
   beforeEach(() => {
     vi.clearAllMocks();
     xTrendsService = { getTrends: vi.fn(), suggestTweets: vi.fn() };
+    discordService = { getTopMembers: vi.fn(), getRoles: vi.fn(), kickMember: vi.fn(), setMemberRole: vi.fn() };
     service = new (AnalyticsService as any)();
     watchlistService = {
       list: vi.fn(),
@@ -110,6 +116,7 @@ describe('PublicAnalyticsV1Controller', () => {
       shareService,
       { get: vi.fn() } as any,
       xTrendsService,
+      discordService,
     );
   });
 
@@ -525,6 +532,22 @@ describe('PublicAnalyticsV1Controller', () => {
     });
   });
 
+  describe('Discord server tools', () => {
+    it('top members defaults to 7 days', async () => {
+      await controller.discordTopMembers(mockOrg, 'd1', {});
+      expect(discordService.getTopMembers).toHaveBeenCalledWith(mockOrg, 'd1', 7);
+    });
+
+    it('delegates kick and role changes', async () => {
+      await controller.discordKickMember(mockOrg, 'd1', '123456');
+      expect(discordService.kickMember).toHaveBeenCalledWith(mockOrg, 'd1', '123456');
+      await controller.discordAddRole(mockOrg, 'd1', '123456', '999999');
+      expect(discordService.setMemberRole).toHaveBeenCalledWith(mockOrg, 'd1', '123456', '999999', true);
+      await controller.discordRemoveRole(mockOrg, 'd1', '123456', '999999');
+      expect(discordService.setMemberRole).toHaveBeenLastCalledWith(mockOrg, 'd1', '123456', '999999', false);
+    });
+  });
+
   describe('watchlist series (6.3)', () => {
     const CID = '11111111-1111-4111-8111-111111111111';
 
@@ -697,9 +720,15 @@ describe('AuthZ decorator metadata (R2.1 / R2.2)', () => {
     expect(requirePerm('xTrendSuggestions')).toEqual({ resource: 'analytics', action: 'read' });
   });
 
+  it('Discord moderation requires channels:manage', () => {
+    for (const m of ['discordKickMember', 'discordAddRole', 'discordRemoveRole']) {
+      expect(requirePerm(m)).toEqual({ resource: 'channels', action: 'manage' });
+    }
+  });
+
   // GET routes stay on the org-scope default (no RequirePermission).
   it('read routes are not RBAC-gated', () => {
-    for (const m of ['getOverview', 'getChannel', 'listAnomalies', 'listAlertRules', 'listWatchlist', 'xTrends']) {
+    for (const m of ['getOverview', 'getChannel', 'listAnomalies', 'listAlertRules', 'listWatchlist', 'xTrends', 'discordTopMembers', 'discordRoles']) {
       expect(requirePerm(m)).toBeUndefined();
     }
   });
