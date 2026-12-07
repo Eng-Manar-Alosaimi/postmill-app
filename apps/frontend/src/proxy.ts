@@ -56,7 +56,9 @@ export async function proxy(request: NextRequest) {
     nextUrl.pathname.startsWith('/provider/') ||
     nextUrl.pathname.startsWith('/share/') ||
     nextUrl.pathname.startsWith('/icons/') ||
-    nextUrl.pathname.startsWith('/fonts/')
+    nextUrl.pathname.startsWith('/fonts/') ||
+    nextUrl.pathname === '/privacy' ||
+    nextUrl.pathname === '/terms'
   ) {
     return topResponse;
   }
