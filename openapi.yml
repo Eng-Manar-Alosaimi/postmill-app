@@ -1728,6 +1728,29 @@ paths:
           description: ""
       tags:
         - Settings
+  /settings/video-tools:
+    get:
+      operationId: SettingsController_getVideoTools
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Settings
+    post:
+      operationId: SettingsController_updateVideoTools
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoToolsPreferenceDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Settings
   /settings/setup/complete:
     post:
       operationId: SetupController_completeSetup
@@ -8719,6 +8742,21 @@ paths:
           description: ""
       tags:
         - Replicate Studio
+  /media/replicate/silence-cut:
+    post:
+      operationId: ReplicateStudioController_silenceCut
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SilenceCutDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Replicate Studio
   /media/heygen/status:
     get:
       operationId: HeyGenController_getStatus
@@ -11631,6 +11669,13 @@ components:
             - NO
       required:
         - shortlink
+    VideoToolsPreferenceDto:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required:
+        - enabled
     BulkMarkReadDto:
       type: object
       properties:
@@ -14042,6 +14087,17 @@ components:
       required:
         - clips
         - transitions
+    SilenceCutDto:
+      type: object
+      properties:
+        fileId:
+          type: string
+          description: Media-library video to tighten.
+        folderId:
+          type: string
+          nullable: true
+      required:
+        - fileId
     SceneBackgroundDto:
       type: object
       properties:

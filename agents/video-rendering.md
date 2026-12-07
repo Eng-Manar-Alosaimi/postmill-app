@@ -12,6 +12,7 @@ with one `video_export` credit charged. Sibling docs: `agents/backend.md`,
 |---|---|---|---|
 | `design` | `provider = 'chromium-ffmpeg'` | Encodes a Designer timeline composition (headless Chromium frame capture → FFmpeg) to mp4/webm/gif/animated-webp + thumbnail | `POST /design/render-video` → `VideoRenderService.enqueueRender` |
 | `merge` | `model = 'local/ffmpeg-merge'` | FFmpeg trim + xfade merge of stored clips | Replicate-studio clip-merge flow → `ReplicateRunnerService` (~line 450) resolves clips host-side into the workdir, then `VideoRenderService.enqueueMerge` |
+| `silence-cut` | `model = 'local/ffmpeg-silence-cut'` | FFmpeg `silencedetect` + trim/concat that drops the pauses from one stored video (`media/video-tools/silence-cut.ts`). In-process only (no Podman spec) | Opt-in Video tools section → `POST /media/replicate/silence-cut` (403 unless `Organization.videoToolsEnabled`) → `ReplicateRunnerService.runSilenceCut` resolves the file to `raw_0.mp4`, then `VideoRenderService.enqueueSilenceCut`. Charged one `video_export` credit like a merge |
 | template preview | `provider = 'chromium-ffmpeg'`, `creditType = 'none'`, payload carries `templateId` | Cheap animated-WebP thumbnail for a video-mode template (first 3 s, 12 fps, 0.5× scale) | Automatic fire-and-forget from `DesignTemplateController` create/update → `VideoRenderService.enqueueTemplatePreview` |
 
 ## Template animated previews
@@ -238,7 +239,7 @@ client already uploads. The flow reuses the `design` pipeline end-to-end:
    (`libraries/nestjs-libraries/src/inngest/activities/media-jobs.activity.ts`), which:
    - No-ops unless the job is still `pending` (idempotency — guarantees exactly one
      credit charge).
-   - Routes merge jobs to `processMergeRender`, design jobs to `processVideoRender`.
+   - Routes merge jobs to `processMergeRender`, silence-cut jobs to `processSilenceCutRender`, design jobs to `processVideoRender`.
    - After a **confirmed-completed** render, charges one credit:
      `SubscriptionService.recordCredit(org, 'video_export')` — a plain insert,
      deliberately **not** transaction-wrapped (a ~5 s interactive-transaction timeout
@@ -521,3 +522,12 @@ pipeline. `NEXT_PUBLIC_BACKEND_URL` / `FRONTEND_URL` feed `baseUrl()`.
   decision, not a convenience flag.
 - When touching the container contract (`render-job-spec.ts`, worker CLI), rebuild the
   `postmill-render` image; host and worker are versioned together.
+
+## Opt-in video tools section
+
+`Organization.videoToolsEnabled` (default `false`) is the per-workspace switch for the optional
+Video tools section. Read/write it via `GET`/`POST /settings/video-tools` (`settings:read` /
+`organization:update`). The frontend shows `/media/video-tools` in the media rail only when it is
+on (pinned like the render queue, so it is not a `MEDIA_TABS` studio and the 46-tool count is
+unchanged), and the Settings › Video tools page holds the toggle. New tools in this section must
+check the flag server-side, not only hide in the UI.
