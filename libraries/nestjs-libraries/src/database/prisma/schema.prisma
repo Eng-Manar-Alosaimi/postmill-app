@@ -578,6 +578,10 @@ model SocialComment {
   priority                String?
   sentimentConfidence     Float?
   assigneeId              String?
+  // AI-suggested reply awaiting human approval. Status: pending | rejected | sent.
+  aiDraft                 String?
+  aiDraftStatus           String?
+  aiDraftUpdatedAt        DateTime?
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
   deletedAt               DateTime?
@@ -600,6 +604,7 @@ model SocialComment {
   @@index([authorId])
   @@index([organizationId, sentiment])
   @@index([organizationId, priority])
+  @@index([organizationId, aiDraftStatus])
 }
 
 model PostCommentRead {

@@ -9,6 +9,7 @@ import ProviderIcon from '@postmill-ai/frontend/components/shared/provider-icon'
 import { CommentComposer } from '@postmill-ai/frontend/components/launches/post-detail/comment.composer';
 import { useModals } from '@postmill-ai/frontend/components/layout/new-modal';
 import { TeamMemberItem } from '@postmill-ai/frontend/components/settings/roles/hooks/use-roles';
+import { ReplyDraftPanel } from './reply.draft.panel';
 
 dayjs.extend(relativeTime);
 
@@ -29,6 +30,8 @@ export interface InboxComment {
   sentiment?: 'positive' | 'neutral' | 'negative' | null;
   priority?: 'high' | 'medium' | 'low' | null;
   sentimentConfidence?: number | null;
+  aiDraft?: string | null;
+  aiDraftStatus?: 'pending' | 'rejected' | 'sent' | null;
   post?: {
     id: string;
     content?: string;
@@ -352,6 +355,17 @@ export const CommentCard: FC<CommentCardProps> = ({
               ))}
             </select>
           </div>
+        )}
+
+        {enableReply && postId && !comment.isOwn && (
+          <ReplyDraftPanel
+            postId={postId}
+            commentId={comment.id}
+            providerIdentifier={integration?.providerIdentifier}
+            aiDraft={comment.aiDraft}
+            aiDraftStatus={comment.aiDraftStatus}
+            onChanged={onChanged}
+          />
         )}
 
         {replying && postId && integration && (
