@@ -356,6 +356,16 @@ export class AnalyticsService {
     return this.insightsService.getChannelSummary(org, integrationId, from, to, opts);
   }
 
+  async getOrgSummary(
+    org: Organization,
+    from: string,
+    to: string,
+    integrationIds: string[],
+    opts: { tz?: string; lang?: string } = {}
+  ) {
+    return this.insightsService.getOrgSummary(org, from, to, integrationIds, opts);
+  }
+
   // ── Short-link pass-throughs ──
 
   async getLinksForOrg(orgId: string) {

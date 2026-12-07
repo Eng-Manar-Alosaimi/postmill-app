@@ -1899,6 +1899,39 @@ describe('AnalyticsService', () => {
     });
   });
 
+  // Overview — the same summary across all of the org's accounts.
+  describe('getOrgSummary', () => {
+    beforeEach(() => {
+      (analyticsRepository.getIntegrations as any).mockResolvedValue([
+        { ...mockIntegration, id: 'x1', name: 'My X', providerIdentifier: 'x' },
+      ]);
+      (analyticsRepository.getSnapshots as any).mockResolvedValue([
+        { integrationId: 'x1', metric: 'impressions', value: 500, date: d(2024, 1, 3) },
+      ]);
+    });
+
+    it('summarizes all accounts and tells the AI it covers all of them', async () => {
+      aiModelProvider.resolveConfigForScope.mockResolvedValue({ providerId: 'openai' });
+      aiModelProvider.generateText.mockResolvedValue('All good.');
+      const r = await service.getOrgSummary(mockOrg, '2024-01-01', '2024-01-07', [], { lang: 'ar' });
+
+      expect(r.findings).toContainEqual(
+        expect.objectContaining({ type: 'metric_change', metric: 'impressions', total: 500 }),
+      );
+      expect(r.ai).toEqual({ status: 'ok', text: 'All good.' });
+      const [, prompt, opts] = aiModelProvider.generateText.mock.calls[0];
+      expect(prompt).toContain('"channel":"all accounts"');
+      expect(opts.system).toContain('all of a person');
+    });
+
+    it('works without an AI provider', async () => {
+      aiModelProvider.resolveConfigForScope.mockResolvedValue(null);
+      const r = await service.getOrgSummary(mockOrg, '2024-01-01', '2024-01-07', []);
+      expect(r.ai).toEqual({ status: 'not_configured' });
+      expect(r.findings.length).toBeGreaterThan(0);
+    });
+  });
+
   // R2.5 — a provided alert-rule integrationId must belong to the org.
   describe('alert-rule integrationId org-ownership (R2.5)', () => {
     const UUID = '11111111-1111-4111-8111-111111111111';

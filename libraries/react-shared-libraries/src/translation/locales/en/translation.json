@@ -5522,5 +5522,10 @@
   "discord_dash_kick_desc": "They will be removed from the server. They can rejoin with a new invite.",
   "discord_dash_kicked": "{{name}} was removed from the server",
   "discord_dash_role_given": "Role given to {{name}}",
-  "discord_dash_role_removed": "Role removed from {{name}}"
+  "discord_dash_role_removed": "Role removed from {{name}}",
+  "summary_all_accounts_title": "Summary of your accounts",
+  "summary_metric_views": "Views",
+  "summary_channel_up": "{{name}} grew the most: {{metric}} {{change}}",
+  "summary_channel_down": "{{name}} dropped the most: {{metric}} {{change}}",
+  "summary_action_check_channel": "Look at what changed on {{name}} and post there more regularly."
 }

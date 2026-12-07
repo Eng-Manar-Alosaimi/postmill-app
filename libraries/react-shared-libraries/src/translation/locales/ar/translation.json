@@ -5531,5 +5531,10 @@
   "discord_dash_kick_desc": "سيُزال من الخادم، ويمكنه العودة بدعوة جديدة.",
   "discord_dash_kicked": "تمت إزالة {{name}} من الخادم",
   "discord_dash_role_given": "تم منح الدور إلى {{name}}",
-  "discord_dash_role_removed": "تمت إزالة الدور من {{name}}"
+  "discord_dash_role_removed": "تمت إزالة الدور من {{name}}",
+  "summary_all_accounts_title": "ملخص حساباتك",
+  "summary_metric_views": "المشاهدات",
+  "summary_channel_up": "أكثر حساب نما: {{name}}، {{metric}} {{change}}",
+  "summary_channel_down": "أكثر حساب تراجع: {{name}}، {{metric}} {{change}}",
+  "summary_action_check_channel": "راجع ما تغيّر في {{name}} وانشر فيه بانتظام أكثر."
 }
