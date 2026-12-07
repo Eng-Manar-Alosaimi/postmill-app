@@ -10266,6 +10266,61 @@ paths:
           description: ""
       tags:
         - Analytics
+  /public/v1/analytics/channel/{integrationId}/summary:
+    post:
+      operationId: PublicAnalyticsV1Controller_channelSummary
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: from
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: to
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: integrations
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: compare
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: campaigns
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: tz
+          required: false
+          in: query
+          schema:
+            pattern: ^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$
+            type: string
+        - name: lang
+          required: false
+          in: query
+          schema:
+            pattern: ^[a-z]{2,3}(-[A-Za-z]{2,4})?$
+            type: string
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Analytics
   /public/v1/analytics/export:
     get:
       operationId: PublicAnalyticsV1Controller_exportData

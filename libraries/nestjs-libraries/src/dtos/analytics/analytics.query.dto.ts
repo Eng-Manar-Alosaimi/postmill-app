@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, Min, Max, IsNumber, IsBoolean, Length } from 'class-validator';
+import { IsIn, IsOptional, IsString, Min, Max, IsNumber, IsBoolean, Length, Matches } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { METRIC_REGISTRY } from '@postmill-ai/nestjs-libraries/integrations/social/analytics.metrics';
 
@@ -27,6 +27,18 @@ export class AnalyticsDateRangeDto {
   @IsOptional()
   @IsString()
   campaigns?: string;
+}
+
+// Single-channel summary. `tz` and `lang` reach the AI prompt, so both are
+// pattern-restricted rather than free strings.
+export class ChannelSummaryQueryDto extends AnalyticsDateRangeDto {
+  @IsOptional()
+  @Matches(/^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/, { message: 'tz must be an IANA timezone' })
+  tz?: string;
+
+  @IsOptional()
+  @Matches(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/, { message: 'lang must be a locale code' })
+  lang?: string;
 }
 
 export class AnalyticsPostsQueryDto extends AnalyticsDateRangeDto {

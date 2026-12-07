@@ -361,6 +361,14 @@ export const AnalyticsDashboard: FC = () => {
             onCampaignsChange={handleCampaignsChange}
             exportSlot={
               <div className="flex items-center gap-[8px]">
+                {integrations.some((i) => i.identifier === 'x' && !i.disabled) && (
+                  <Link
+                    href="/analytics/x"
+                    className="px-[12px] py-[6px] text-[13px] font-medium rounded-[8px] bg-newTableHeader border border-newTableBorder text-newTableText hover:text-btnText hover:border-newTableText transition-colors flex items-center gap-[6px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-designerAccent/60"
+                  >
+                    {t('x_dash_open', 'X dashboard')}
+                  </Link>
+                )}
                 <ShareButton />
                 <ExportButton
                   from={from}
