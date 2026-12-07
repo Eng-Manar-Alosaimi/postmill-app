@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import useSWR, { useSWRConfig } from 'swr';
+import { useSWRConfig } from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -17,12 +17,9 @@ import { StepStorage } from '@postmill-ai/frontend/components/setup/steps/step-s
 import { StepShortlinks } from '@postmill-ai/frontend/components/setup/steps/step-shortlinks';
 import { StepVpn } from '@postmill-ai/frontend/components/setup/steps/step-vpn';
 
-// Only StepLlm consumes `onProviderChange` / `onActiveChange`; the others are no-arg
-// components and remain assignable to this prop type (extra optional props are ignored).
-const STEP_COMPONENTS: React.FC<{
-  onProviderChange?: () => void;
-  onActiveChange?: (active: boolean) => void;
-}>[] = [
+// Every step is optional, including the LLM (AI) step: AI features ask for a
+// provider when they are used, so setup never blocks on one.
+const STEP_COMPONENTS: React.FC[] = [
   StepImport,
   StepLlm,
   StepAiMedia,
@@ -71,14 +68,11 @@ export function SetupWizard() {
   const [skippedSteps, setSkippedSteps] = useState<Set<number>>(new Set());
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
-  // Live, uncached active-provider signal reported by StepLlm's own SWR surface — the
-  // authoritative gate source (the /dashboard/summary read below is Redis-cached 60s).
-  const [llmActive, setLlmActive] = useState(false);
 
   const steps = useMemo(
     () => [
       { id: 'import', label: t('setup_step_import', 'Import') },
-      { id: 'llm', label: t('setup_step_llm', 'LLM'), required: true },
+      { id: 'llm', label: t('setup_step_llm', 'LLM') },
       { id: 'ai-media', label: t('setup_step_ai_media', 'AI Media') },
       { id: 'channels', label: t('setup_step_channels', 'Channels') },
       { id: 'content-packs', label: t('setup_step_content_packs', 'Content Packs') },
@@ -89,23 +83,6 @@ export function SetupWizard() {
     [t]
   );
 
-  // The LLM step's first provider auto-activates synchronously on save (§3.5).
-  // Rather than poll (which hammers the throttled /dashboard/summary), we
-  // revalidate this once whenever the step reports a provider change — see
-  // `handleProviderChange` passed into the active step below.
-  const { data: summary, mutate: mutateSummary } = useSWR(
-    '/dashboard/summary',
-    useCallback(async (url: string) => (await fetch(url)).json(), [fetch]),
-    {
-      revalidateOnFocus: true,
-      revalidateOnReconnect: true,
-    }
-  );
-
-  const handleProviderChange = useCallback(() => {
-    mutateSummary();
-  }, [mutateSummary]);
-
   // Persist the active step so it survives an OAuth round-trip / gate remount (see above).
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -113,20 +90,14 @@ export function SetupWizard() {
     }
   }, [currentStep]);
 
-  // Prefer the live surface signal; fall back to the (cached) summary so a returning user
-  // resuming setup with an already-active provider still clears the gate on first mount.
-  const aiProviderActive = llmActive || !!summary?.aiProviderActive;
   const isLastStep = currentStep === steps.length - 1;
-  const canFinish = aiProviderActive;
 
   const handleNext = useCallback(() => {
-    if (currentStep === 1 && !aiProviderActive) return;
     setCompletedSteps((prev) => new Set(prev).add(currentStep));
     setCurrentStep((s) => Math.min(s + 1, steps.length - 1));
-  }, [currentStep, aiProviderActive, steps.length]);
+  }, [currentStep, steps.length]);
 
   const handleSkip = useCallback(() => {
-    if (currentStep === 1) return;
     setSkippedSteps((prev) => new Set(prev).add(currentStep));
     setCompletedSteps((prev) => new Set(prev).add(currentStep));
     setCurrentStep((s) => Math.min(s + 1, steps.length - 1));
@@ -141,7 +112,6 @@ export function SetupWizard() {
   }, []);
 
   const finishSetup = useCallback(async () => {
-    if (!canFinish) return;
     setFinishing(true);
     setFinishError(null);
     try {
@@ -168,7 +138,7 @@ export function SetupWizard() {
         err instanceof Error ? err.message : t('setup_complete_failed', 'Could not complete setup. Please try again — if it keeps failing, contact support@postmill.ai.')
       );
     }
-  }, [canFinish, fetch, globalMutate, router, t]);
+  }, [fetch, globalMutate, router, t]);
 
   const ActiveStepComponent = STEP_COMPONENTS[currentStep];
 
@@ -180,15 +150,8 @@ export function SetupWizard() {
         </h1>
         <p className="text-[13px] text-newTableText mt-[6px] max-w-[720px] leading-[1.5]">
           {t(
-            'setup_intro',
-            'A quick one-time setup to get Postmill ready. Only the'
-          )}{' '}
-          <span className="text-textColor font-[600]">
-            {t('setup_step_llm', 'LLM')}
-          </span>{' '}
-          {t(
-            'setup_intro_2',
-            'step is required — Postmill uses AI to help write posts, replies and media, so connect an AI provider to continue. Everything else is optional: skip any step and change it later in Settings.'
+            'setup_intro_optional',
+            'A quick one-time setup to get Postmill ready. Every step is optional: skip any step and change it later in Settings. AI features (writing posts, replies, summaries) ask you to connect an AI provider when you first use them.'
           )}
         </p>
       </div>
@@ -202,10 +165,7 @@ export function SetupWizard() {
       />
 
       <div className="flex-1 min-h-0 overflow-hidden">
-        <ActiveStepComponent
-          onProviderChange={handleProviderChange}
-          onActiveChange={setLlmActive}
-        />
+        <ActiveStepComponent />
       </div>
 
       {finishError && (
@@ -243,7 +203,7 @@ export function SetupWizard() {
         </div>
 
         <div className="flex items-center gap-[12px]">
-          {currentStep !== 1 && !isLastStep && (
+          {!isLastStep && (
             <Button
               type="button"
               onClick={handleSkip}
@@ -253,7 +213,7 @@ export function SetupWizard() {
             </Button>
           )}
 
-          {canFinish && (
+          {(
             <Button
               type="button"
               onClick={finishSetup}
@@ -270,7 +230,6 @@ export function SetupWizard() {
             <Button
               type="button"
               onClick={handleNext}
-              disabled={currentStep === 1 && !aiProviderActive}
               className="bg-btnPrimary text-white"
             >
               {t('next', 'Next')}
