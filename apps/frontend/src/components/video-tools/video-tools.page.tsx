@@ -82,7 +82,7 @@ const SilenceCutCard = () => {
     <div className="flex flex-col gap-[16px] rounded-[8px] border border-newTableBorder p-[20px]">
       <div className="flex flex-col gap-[4px]">
         <h2 className="text-[16px] font-[600] text-textColor">
-          {t('silence_cut_title', 'Remove pauses')}
+          {t('silence_cut_title', 'Remove silent parts')}
         </h2>
         <p className="text-[13px] text-newTableText">
           {t(
@@ -105,8 +105,8 @@ const SilenceCutCard = () => {
         )}
         <Button onClick={start} disabled={!source || working} loading={working}>
           {working
-            ? t('silence_cut_working', 'Removing pauses…')
-            : t('silence_cut_start', 'Remove pauses')}
+            ? t('silence_cut_working', 'Removing silent parts…')
+            : t('silence_cut_start', 'Remove silent parts')}
         </Button>
       </div>
 
