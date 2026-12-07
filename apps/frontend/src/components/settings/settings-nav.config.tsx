@@ -184,6 +184,17 @@ export const SETTINGS_NAV: SettingsNavItem[] = [
     ),
   },
   {
+    key: 'video-tools',
+    href: '/settings/video-tools',
+    labelKey: 'video_tools_title',
+    labelDefault: 'Video tools',
+    descKey: 'video_tools_settings_description',
+    descDefault: 'Turn on the optional video tools, like removing pauses from a talking video.',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg>
+    ),
+  },
+  {
     key: 'vpn',
     href: '/settings/vpn',
     labelKey: 'vpn',

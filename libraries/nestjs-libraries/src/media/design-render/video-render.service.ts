@@ -18,6 +18,7 @@ import {
 import type { RenderProgress } from './render-progress';
 import { createThrottledProgressWriter } from './render-progress-throttle';
 import { mergeLocalFiles } from '@postmill-ai/nestjs-libraries/media/replicate-studio/video-merge';
+import { cutSilenceLocalFile } from '@postmill-ai/nestjs-libraries/media/video-tools/silence-cut';
 import {
   MAX_DIMENSION,
   MAX_TRACKS,
@@ -110,6 +111,13 @@ const LIVE_RUNNER_PROGRESS_WINDOW_MS = 60_000;
 function mergePayloadKey(jobId: string): string {
   return `video-render:merge:${jobId}`;
 }
+
+function silenceCutPayloadKey(jobId: string): string {
+  return `video-render:silence-cut:${jobId}`;
+}
+
+/** Job model of the opt-in silence-cut video tool (local ffmpeg, no credit). */
+export const SILENCE_CUT_MODEL = 'local/ffmpeg-silence-cut';
 
 /** Deterministic media/render event id so a re-dispatch inside the same minute dedups. */
 function renderEventId(jobId: string): string {
@@ -356,8 +364,23 @@ export class VideoRenderService {
     return { jobId: job.id };
   }
 
+  /**
+   * Enqueue a silence cut. The source is already resolved to `raw_0.mp4` in the
+   * job's workdir (same host-side step as the clip merge).
+   */
+  async enqueueSilenceCut(orgId: string, job: { id: string }, folderId?: string | null) {
+    await ioRedis.set(
+      silenceCutPayloadKey(job.id),
+      JSON.stringify({ organizationId: orgId, folderId }),
+      'EX',
+      RENDER_PAYLOAD_TTL_SECONDS,
+    );
+    await this.dispatch(job.id, 'silence-cut');
+    return { jobId: job.id };
+  }
+
   /** Send the media/render event (Inngest enforces the 3-concurrent limit). */
-  private async dispatch(jobId: string, op: 'design' | 'merge') {
+  private async dispatch(jobId: string, op: 'design' | 'merge' | 'silence-cut') {
     if (isInngestEnabled()) {
       // Deterministic event id: a same-minute re-dispatch (initial enqueue + the sweep's
       // re-enqueue) dedups instead of stacking duplicate render runs.
@@ -708,6 +731,56 @@ export class VideoRenderService {
     } catch (err) {
       this.logger.error(`Merge render failed: ${jobId}: ${(err as Error).message}`);
       Sentry.captureException(err, { tags: { subsystem: 'video-render', op: 'merge' } });
+      await this._aiSettings.updateMediaJob(orgId, jobId, {
+        status: 'failed',
+        error: (err as Error).message.slice(0, 1000),
+      });
+    } finally {
+      this.cleanupWorkDir(workDir);
+    }
+  }
+
+  async processSilenceCutRender(jobId: string) {
+    // Job-id-only Inngest entry point: unscoped lookup, then all updates are org-scoped.
+    const job = await this._aiSettings.getMediaJobByIdUnscoped(jobId);
+    if (!job || job.model !== SILENCE_CUT_MODEL || job.status !== 'pending') {
+      return;
+    }
+    const orgId = job.organizationId;
+    const workDir = renderWorkDir(jobId);
+
+    try {
+      await this._aiSettings.updateMediaJob(orgId, jobId, { status: 'processing' });
+
+      // Atomic single-winner claim (see processMergeRender): a loser skips silently.
+      const raw = await ioRedis.getdel(silenceCutPayloadKey(jobId));
+      if (!raw) {
+        const current = await this._aiSettings.getMediaJobById(orgId, jobId);
+        if (current && current.status !== 'pending') {
+          this.logger.log(`Silence cut ${jobId} already claimed by another runner; skipping`);
+          return;
+        }
+        throw new Error(`No pending silence-cut payload found for job ${jobId}`);
+      }
+      const input = JSON.parse(raw) as { folderId?: string | null };
+
+      const outputPath = path.join(workDir, 'silence-cut.mp4');
+      await cutSilenceLocalFile(path.join(workDir, 'raw_0.mp4'), outputPath);
+
+      const ok = await this._lifecycle.completeJobWithBuffer(
+        job,
+        fs.readFileSync(outputPath),
+        'video/mp4',
+        { provider: 'replicate' },
+        undefined,
+        input.folderId ?? undefined,
+      );
+      if (!ok) {
+        throw new Error('Lifecycle service failed to store silence-cut artifact');
+      }
+    } catch (err) {
+      this.logger.error(`Silence cut failed: ${jobId}: ${(err as Error).message}`);
+      Sentry.captureException(err, { tags: { subsystem: 'video-render', op: 'silence-cut' } });
       await this._aiSettings.updateMediaJob(orgId, jobId, {
         status: 'failed',
         error: (err as Error).message.slice(0, 1000),

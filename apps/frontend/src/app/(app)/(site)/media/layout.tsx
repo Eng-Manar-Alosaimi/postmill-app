@@ -16,6 +16,10 @@ import {
 } from '@postmill-ai/frontend/components/media-tools/media-tools.nav';
 import { useEnabledMediaProviders } from '@postmill-ai/frontend/components/media-tools/use-enabled-media-providers';
 import { MEDIA_QUEUE_HREF } from '@postmill-ai/frontend/components/dashboard/destinations';
+import {
+  useVideoToolsEnabled,
+  VIDEO_TOOLS_HREF,
+} from '@postmill-ai/frontend/components/video-tools/use-video-tools';
 
 // The render queue is pinned above the studio sections rather than added to
 // MEDIA_TABS: it reports on the studios, it isn't one of them, and the tab
@@ -38,6 +42,25 @@ const QueueIcon = () => (
   </svg>
 );
 
+// Optional video tools section: pinned like the queue (not a MEDIA_TABS studio) and
+// shown only for workspaces that turned it on in Settings › Video tools.
+const VideoToolsIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="2" y="5" width="14" height="14" rx="2" />
+    <path d="M16 10l6-3v10l-6-3" />
+  </svg>
+);
+
 export default function MediaLayout({ children }: { children: React.ReactNode }) {
   // Named `translate` (not `t`) because `t` is already used as the tab loop variable below.
   const translate = useT();
@@ -57,6 +80,10 @@ export default function MediaLayout({ children }: { children: React.ReactNode })
   const railTabs = SORTED_MEDIA_TABS.filter(isTabEnabled);
   const queueActive = pathname.startsWith(MEDIA_QUEUE_HREF);
   const queueLabel = translate('media_queue_title', 'Render queue');
+  const { data: videoTools } = useVideoToolsEnabled();
+  const showVideoTools = !!videoTools?.enabled;
+  const videoToolsActive = pathname.startsWith(VIDEO_TOOLS_HREF);
+  const videoToolsLabel = translate('video_tools_title', 'Video tools');
   const stripTabs = railTabs;
 
   if (permissions.isLoaded && !permissions.hasPermission('media', 'read')) {
@@ -154,6 +181,30 @@ export default function MediaLayout({ children }: { children: React.ReactNode })
             </span>
             {!collapsed && <span className="truncate">{queueLabel}</span>}
           </Link>
+          {showVideoTools && (
+            <Link
+              href={VIDEO_TOOLS_HREF}
+              title={videoToolsLabel}
+              aria-current={videoToolsActive ? 'page' : undefined}
+              className={clsx(
+                'group/rail relative flex items-center gap-[10px] rounded-e-[6px] text-[13px] text-textColor transition-colors',
+                collapsed ? 'justify-center px-[8px] py-[10px]' : 'ps-[10px] pe-[12px] py-[8px]',
+                videoToolsActive ? 'bg-boxHover' : 'hover:bg-boxHover'
+              )}
+            >
+              <span
+                className={clsx(
+                  'absolute start-0 top-1/2 -translate-y-1/2 h-[18px] w-[3px] rounded-e-[2px] bg-btnPrimary transition-opacity',
+                  videoToolsActive ? 'opacity-100' : 'opacity-0 group-hover/rail:opacity-100',
+                  collapsed && 'hidden'
+                )}
+              />
+              <span className="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+                <VideoToolsIcon />
+              </span>
+              {!collapsed && <span className="truncate">{videoToolsLabel}</span>}
+            </Link>
+          )}
           {railTabs.map((t, i) => {
             const active = pathname.startsWith(t.href);
             // 'Platform' (Designer) is the lone built-in tool — no section header.
@@ -217,6 +268,16 @@ export default function MediaLayout({ children }: { children: React.ReactNode })
               icon: <QueueIcon />,
               active: queueActive,
             },
+            ...(showVideoTools
+              ? [
+                  {
+                    href: VIDEO_TOOLS_HREF,
+                    label: videoToolsLabel,
+                    icon: <VideoToolsIcon />,
+                    active: videoToolsActive,
+                  },
+                ]
+              : []),
             // `section` was never passed here, so the overflow menu had nothing
             // to group 12-47 studios by.
             ...stripTabs.map((t) => ({

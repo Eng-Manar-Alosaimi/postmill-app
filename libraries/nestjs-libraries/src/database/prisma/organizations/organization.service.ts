@@ -246,6 +246,15 @@ export class OrganizationService {
     return this._organizationRepository.getShortlinkPreference(orgId);
   }
 
+  async isVideoToolsEnabled(orgId: string): Promise<boolean> {
+    const row = await this._organizationRepository.getVideoToolsEnabled(orgId);
+    return row?.videoToolsEnabled ?? false;
+  }
+
+  setVideoToolsEnabled(orgId: string, enabled: boolean) {
+    return this._organizationRepository.setVideoToolsEnabled(orgId, enabled);
+  }
+
   updateShortlinkPreference(orgId: string, shortlink: ShortLinkPreference) {
     return this._organizationRepository.updateShortlinkPreference(
       orgId,

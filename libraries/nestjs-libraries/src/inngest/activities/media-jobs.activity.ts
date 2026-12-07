@@ -1,7 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { MediaJobLifecycleService } from '@postmill-ai/nestjs-libraries/database/prisma/media-providers/media-job-lifecycle.service';
 import { AiSettingsService } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/ai-settings.service';
-import { VideoRenderService, NO_CREDIT, computeRenderTimeoutMs } from '@postmill-ai/nestjs-libraries/media/design-render/video-render.service';
+import { VideoRenderService, NO_CREDIT, computeRenderTimeoutMs, SILENCE_CUT_MODEL } from '@postmill-ai/nestjs-libraries/media/design-render/video-render.service';
 import { SubscriptionService } from '@postmill-ai/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { OrganizationService } from '@postmill-ai/nestjs-libraries/database/prisma/organizations/organization.service';
 import { inngest, isInngestEnabled } from '@postmill-ai/nestjs-libraries/inngest/inngest.client';
@@ -55,7 +55,11 @@ export class MediaJobsActivity {
 
   /** True for the two local-compute render kinds (design timeline render + clip merge). */
   private isLocalRender(job: { provider: string; model?: string | null }): boolean {
-    return job.provider === 'chromium-ffmpeg' || job.model === 'local/ffmpeg-merge';
+    return (
+      job.provider === 'chromium-ffmpeg' ||
+      job.model === 'local/ffmpeg-merge' ||
+      job.model === SILENCE_CUT_MODEL
+    );
   }
 
   private isStaleRender(job: { updatedAt?: Date | string | null; createdAt?: Date | string | null }): boolean {
@@ -70,7 +74,7 @@ export class MediaJobsActivity {
    * Redis payload), or the env floor when the payload is already gone.
    */
   private async stuckRenderBudgetMs(job: { id: string; model?: string | null }): Promise<number> {
-    if (job.model !== 'local/ffmpeg-merge') {
+    if (job.model !== 'local/ffmpeg-merge' && job.model !== SILENCE_CUT_MODEL) {
       try {
         const raw = await ioRedis.get(renderPayloadKey(job.id));
         if (raw) {
@@ -142,6 +146,8 @@ export class MediaJobsActivity {
 
     if (job.model === 'local/ffmpeg-merge') {
       await this._videoRenderService.processMergeRender(jobId);
+    } else if (job.model === SILENCE_CUT_MODEL) {
+      await this._videoRenderService.processSilenceCutRender(jobId);
     } else if (job.provider === 'chromium-ffmpeg') {
       await this._videoRenderService.processVideoRender(jobId);
     }
@@ -320,7 +326,12 @@ export class MediaJobsActivity {
               id: `media-render-${job.id}-${Math.floor(Date.now() / 60000)}`,
               data: {
                 jobId: job.id,
-                op: job.model === 'local/ffmpeg-merge' ? 'merge' : 'design',
+                op:
+                  job.model === 'local/ffmpeg-merge'
+                    ? 'merge'
+                    : job.model === SILENCE_CUT_MODEL
+                      ? 'silence-cut'
+                      : 'design',
               },
             });
           }

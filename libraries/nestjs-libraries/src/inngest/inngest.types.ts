@@ -91,7 +91,7 @@ export type InngestEvents = {
   'media/render': {
     data: {
       jobId: string;
-      op: 'design' | 'merge';
+      op: 'design' | 'merge' | 'silence-cut';
     };
   };
   'media/design-export': {

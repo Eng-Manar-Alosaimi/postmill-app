@@ -7,6 +7,7 @@ import { AuthorizationActions, Sections } from '@postmill-ai/backend/services/au
 import { OrganizationService } from '@postmill-ai/nestjs-libraries/database/prisma/organizations/organization.service';
 import { AddTeamMemberDto } from '@postmill-ai/nestjs-libraries/dtos/settings/add.team.member.dto';
 import { ShortlinkPreferenceDto } from '@postmill-ai/nestjs-libraries/dtos/settings/shortlink-preference.dto';
+import { VideoToolsPreferenceDto } from '@postmill-ai/nestjs-libraries/dtos/settings/video-tools-preference.dto';
 import { CreateTeamUserDto } from '@postmill-ai/nestjs-libraries/dtos/settings/create-team-user.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { RequirePermission } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
@@ -99,5 +100,22 @@ export class SettingsController {
       org.id,
       body.shortlink
     );
+  }
+
+  // Opt-in video tools section (silence cut, …). Off until the org turns it on.
+  @Get('/video-tools')
+  @RequirePermission('settings', 'read')
+  async getVideoTools(@GetOrgFromRequest() org: Organization) {
+    return { enabled: await this._organizationService.isVideoToolsEnabled(org.id) };
+  }
+
+  @Post('/video-tools')
+  @RequirePermission('organization', 'update')
+  async updateVideoTools(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: VideoToolsPreferenceDto
+  ) {
+    const row = await this._organizationService.setVideoToolsEnabled(org.id, body.enabled);
+    return { enabled: row.videoToolsEnabled };
   }
 }
