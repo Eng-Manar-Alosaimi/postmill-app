@@ -5538,12 +5538,12 @@
   "video_tools_pick_video": "Choose a video",
   "silence_cut_done": "Done. The new video is saved in your media library.",
   "silence_cut_start_failed": "Could not start. Please try again.",
-  "silence_cut_title": "Remove pauses",
+  "silence_cut_title": "Remove silent parts",
   "silence_cut_body": "Cuts the silent gaps out of a talking video so it feels tighter. The original stays as it is, and the new version is saved to your media library.",
   "video_tools_change_video": "Change video",
   "video_tools_selected_video": "Selected video",
-  "silence_cut_working": "Removing pauses…",
-  "silence_cut_start": "Remove pauses",
+  "silence_cut_working": "Removing silent parts…",
+  "silence_cut_start": "Remove silent parts",
   "silence_cut_failed": "It did not work.",
   "video_tools_title": "Video tools",
   "video_tools_subtitle": "Quick edits for your videos before you post them.",
@@ -5553,8 +5553,8 @@
   "video_tools_turned_off": "Video tools are off",
   "video_tools_save_failed": "Could not save. Please try again.",
   "video_tools_toggle_title": "Turn on video tools",
-  "video_tools_toggle_body": "Adds a Video tools section to Media. Start with removing the pauses from a talking video. Off by default, so it only shows for teams that want it.",
+  "video_tools_toggle_body": "Adds a Video tools section to Media. Start with removing the silent parts from a talking video. Off by default, so it only shows for teams that want it.",
   "video_tools_admin_only": "Only workspace admins can change this.",
   "video_tools_open": "Open video tools",
-  "video_tools_settings_description": "Turn on the optional video tools, like removing pauses from a talking video."
+  "video_tools_settings_description": "Turn on the optional video tools, like removing silent parts from a talking video."
 }

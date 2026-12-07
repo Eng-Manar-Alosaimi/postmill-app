@@ -7290,12 +7290,12 @@
   "video_tools_pick_video": "اختر فيديو",
   "silence_cut_done": "تم. حُفظ الفيديو الجديد في مكتبة الوسائط.",
   "silence_cut_start_failed": "تعذّر البدء. حاول مرة أخرى.",
-  "silence_cut_title": "إزالة السكتات",
+  "silence_cut_title": "إزالة لقطات الصمت",
   "silence_cut_body": "يزيل فترات الصمت من فيديو متحدث ليصبح أكثر إيقاعًا. يبقى الأصل كما هو، وتُحفظ النسخة الجديدة في مكتبة الوسائط.",
   "video_tools_change_video": "تغيير الفيديو",
   "video_tools_selected_video": "الفيديو المختار",
-  "silence_cut_working": "جارٍ إزالة السكتات…",
-  "silence_cut_start": "إزالة السكتات",
+  "silence_cut_working": "جارٍ إزالة لقطات الصمت…",
+  "silence_cut_start": "إزالة لقطات الصمت",
   "silence_cut_failed": "لم تنجح العملية.",
   "video_tools_title": "أدوات الفيديو",
   "video_tools_subtitle": "تعديلات سريعة على فيديوهاتك قبل نشرها.",
@@ -7305,8 +7305,8 @@
   "video_tools_turned_off": "تم إيقاف أدوات الفيديو",
   "video_tools_save_failed": "تعذّر الحفظ. حاول مرة أخرى.",
   "video_tools_toggle_title": "تفعيل أدوات الفيديو",
-  "video_tools_toggle_body": "يضيف قسم أدوات الفيديو إلى الوسائط، وأول أداة فيه إزالة السكتات من فيديو متحدث. القسم متوقف افتراضيًا، فلا يظهر إلا للفرق التي تريده.",
+  "video_tools_toggle_body": "يضيف قسم أدوات الفيديو إلى الوسائط، وأول أداة فيه إزالة لقطات الصمت من فيديو متحدث. القسم متوقف افتراضيًا، فلا يظهر إلا للفرق التي تريده.",
   "video_tools_admin_only": "يستطيع مسؤولو مساحة العمل فقط تغيير هذا الإعداد.",
   "video_tools_open": "فتح أدوات الفيديو",
-  "video_tools_settings_description": "فعّل أدوات الفيديو الاختيارية، مثل إزالة السكتات من فيديو متحدث."
+  "video_tools_settings_description": "فعّل أدوات الفيديو الاختيارية، مثل إزالة لقطات الصمت من فيديو متحدث."
 }

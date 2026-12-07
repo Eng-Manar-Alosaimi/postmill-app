@@ -56,7 +56,7 @@ export const VideoToolsSettings = () => {
           <div className="text-[13px] text-newTableText">
             {t(
               'video_tools_toggle_body',
-              'Adds a Video tools section to Media. Start with removing the pauses from a talking video. Off by default, so it only shows for teams that want it.'
+              'Adds a Video tools section to Media. Start with removing the silent parts from a talking video. Off by default, so it only shows for teams that want it.'
             )}
           </div>
           {!canEdit && (
