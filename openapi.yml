@@ -10057,6 +10057,9 @@ paths:
               - views
               - clicks
               - followers
+              - online_members
+              - messages
+              - active_members
               - page_views
               - video_views
               - minutes_watched
@@ -10438,6 +10441,108 @@ paths:
               $ref: "#/components/schemas/XTrendSuggestionsDto"
       responses:
         "201":
+          description: ""
+      tags:
+        - Analytics
+  /public/v1/analytics/channel/{integrationId}/discord/top-members:
+    get:
+      operationId: PublicAnalyticsV1Controller_discordTopMembers
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: days
+          required: false
+          in: query
+          schema:
+            type: number
+            enum:
+              - 7
+              - 30
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Analytics
+  /public/v1/analytics/channel/{integrationId}/discord/roles:
+    get:
+      operationId: PublicAnalyticsV1Controller_discordRoles
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Analytics
+  /public/v1/analytics/channel/{integrationId}/discord/members/{userId}/kick:
+    post:
+      operationId: PublicAnalyticsV1Controller_discordKickMember
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Analytics
+  /public/v1/analytics/channel/{integrationId}/discord/members/{userId}/roles/{roleId}:
+    put:
+      operationId: PublicAnalyticsV1Controller_discordAddRole
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: roleId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Analytics
+    delete:
+      operationId: PublicAnalyticsV1Controller_discordRemoveRole
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: roleId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
           description: ""
       tags:
         - Analytics
@@ -14322,6 +14427,9 @@ components:
             - views
             - clicks
             - followers
+            - online_members
+            - messages
+            - active_members
             - page_views
             - video_views
             - minutes_watched
@@ -14392,6 +14500,9 @@ components:
             - views
             - clicks
             - followers
+            - online_members
+            - messages
+            - active_members
             - page_views
             - video_views
             - minutes_watched

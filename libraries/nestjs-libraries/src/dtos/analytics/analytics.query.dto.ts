@@ -53,6 +53,13 @@ export class XTrendSuggestionsDto {
   lang?: string;
 }
 
+export class DiscordTopMembersQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn([7, 30])
+  days?: 7 | 30;
+}
+
 export class AnalyticsPostsQueryDto extends AnalyticsDateRangeDto {
   @IsOptional()
   @IsString()

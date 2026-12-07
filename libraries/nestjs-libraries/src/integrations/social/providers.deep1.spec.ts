@@ -34,8 +34,9 @@ const mockTwitterApiV2 = vi.hoisted(() => () => ({
   tweetLikedBy: vi.fn().mockResolvedValue({ meta: { result_count: 5 } }),
   retweet: vi.fn().mockResolvedValue({}),
   uploadMedia: vi.fn().mockResolvedValue('media-123'),
+  user: vi.fn().mockResolvedValue({ data: { public_metrics: { followers_count: 42 } } }),
   userTimeline: vi.fn().mockResolvedValue({ data: { data: [{ id: 't1' }], meta: { result_count: 1 } } }),
-  tweets: vi.fn().mockResolvedValue({ data: [{ id: 't1', public_metrics: { impression_count: 100, bookmark_count: 10, like_count: 50, quote_count: 5, reply_count: 3, retweet_count: 20 } }] }),
+  tweets: vi.fn().mockResolvedValue({ data: [{ id: 't1', created_at: new Date().toISOString(), public_metrics: { impression_count: 100, bookmark_count: 10, like_count: 50, quote_count: 5, reply_count: 3, retweet_count: 20 } }] }),
   singleTweet: vi.fn().mockResolvedValue({ data: { public_metrics: { impression_count: 100, like_count: 50, retweet_count: 20, reply_count: 3, quote_count: 5, bookmark_count: 10 } } }),
   userByUsername: vi.fn().mockResolvedValue({ data: { username: 'testuser', name: 'Test', profile_image_url: 'https://ex.com/pic.jpg' } }),
 }));

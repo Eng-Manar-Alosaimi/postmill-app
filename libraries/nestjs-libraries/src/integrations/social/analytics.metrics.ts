@@ -28,6 +28,11 @@ export const METRIC_REGISTRY: Record<string, MetricDef> = {
   views: { label: 'Views', format: 'count', kind: 'flow' },
   clicks: { label: 'Clicks', format: 'count', kind: 'flow' },
   followers: { label: 'Followers', format: 'count', kind: 'stock' },
+  online_members: { label: 'Online Members', format: 'count', kind: 'stock' },
+  messages: { label: 'Messages', format: 'count', kind: 'flow' },
+  // Distinct active members per day: summing days would double-count people,
+  // so it aggregates like a stock (latest value), not a flow.
+  active_members: { label: 'Active Members', format: 'count', kind: 'stock' },
   page_views: { label: 'Page Views', format: 'count', kind: 'flow' },
   video_views: { label: 'Video Views', format: 'count', kind: 'flow' },
   minutes_watched: {
@@ -289,8 +294,12 @@ export const PROVIDER_METRIC_MAP: Record<string, Record<string, string>> = {
     Followers: 'followers',
   },
   discord: {
-    // Channel-level (analytics) — guild approximate_member_count.
+    // Channel-level (analytics) — guild approximate member/presence counts
+    // (stock, today) and daily message activity from text-channel history.
     Members: 'followers',
+    Online: 'online_members',
+    Messages: 'messages',
+    'Active Members': 'active_members',
   },
 };
 

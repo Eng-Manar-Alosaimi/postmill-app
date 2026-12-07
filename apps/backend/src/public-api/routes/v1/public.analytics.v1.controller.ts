@@ -20,6 +20,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { AnalyticsService, BestTimeEntry } from '@postmill-ai/nestjs-libraries/analytics/analytics.service';
 import { AnalyticsShareService } from '@postmill-ai/nestjs-libraries/analytics/analytics-share.service';
 import { XTrendsService } from '@postmill-ai/nestjs-libraries/analytics/x-trends.service';
+import { DiscordInsightsService } from '@postmill-ai/nestjs-libraries/analytics/discord-insights.service';
 import {
   AnalyticsDateRangeDto,
   AnalyticsPostsQueryDto,
@@ -27,6 +28,7 @@ import {
   ChannelSummaryQueryDto,
   UpdateWatchlistDto,
   XTrendSuggestionsDto,
+  DiscordTopMembersQueryDto,
 } from '@postmill-ai/nestjs-libraries/dtos/analytics/analytics.query.dto';
 import {
   CreateAlertRuleDto,
@@ -125,6 +127,7 @@ export class PublicAnalyticsV1Controller {
     private _shareService: AnalyticsShareService,
     private _campaignsService: CampaignsService,
     private _xTrendsService: XTrendsService,
+    private _discordInsightsService: DiscordInsightsService,
   ) {}
 
   @Get('/overview')
@@ -395,6 +398,57 @@ export class PublicAnalyticsV1Controller {
     @Body() body: XTrendSuggestionsDto,
   ) {
     return this._xTrendsService.suggestTweets(org, integrationId, body.trend, body.lang);
+  }
+
+  // Discord server page: most active members (cached), roles, and moderation
+  // through the org's bot. Moderation is owner/admin (channels:manage).
+  @Get('/channel/:integrationId/discord/top-members')
+  async discordTopMembers(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+    @Query() query: DiscordTopMembersQueryDto,
+  ) {
+    return this._discordInsightsService.getTopMembers(org, integrationId, query.days ?? 7);
+  }
+
+  @Get('/channel/:integrationId/discord/roles')
+  async discordRoles(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+  ) {
+    return this._discordInsightsService.getRoles(org, integrationId);
+  }
+
+  @Post('/channel/:integrationId/discord/members/:userId/kick')
+  @RequirePermission('channels', 'manage')
+  async discordKickMember(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+    @Param('userId') userId: string,
+  ) {
+    return this._discordInsightsService.kickMember(org, integrationId, userId);
+  }
+
+  @Put('/channel/:integrationId/discord/members/:userId/roles/:roleId')
+  @RequirePermission('channels', 'manage')
+  async discordAddRole(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+    @Param('userId') userId: string,
+    @Param('roleId') roleId: string,
+  ) {
+    return this._discordInsightsService.setMemberRole(org, integrationId, userId, roleId, true);
+  }
+
+  @Delete('/channel/:integrationId/discord/members/:userId/roles/:roleId')
+  @RequirePermission('channels', 'manage')
+  async discordRemoveRole(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+    @Param('userId') userId: string,
+    @Param('roleId') roleId: string,
+  ) {
+    return this._discordInsightsService.setMemberRole(org, integrationId, userId, roleId, false);
   }
 
   @Get('/export')

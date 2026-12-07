@@ -369,6 +369,14 @@ export const AnalyticsDashboard: FC = () => {
                     {t('x_dash_open', 'X dashboard')}
                   </Link>
                 )}
+                {integrations.some((i) => i.identifier === 'discord' && !i.disabled) && (
+                  <Link
+                    href="/analytics/discord"
+                    className="px-[12px] py-[6px] text-[13px] font-medium rounded-[8px] bg-newTableHeader border border-newTableBorder text-newTableText hover:text-btnText hover:border-newTableText transition-colors flex items-center gap-[6px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-designerAccent/60"
+                  >
+                    {t('discord_dash_open', 'Discord dashboard')}
+                  </Link>
+                )}
                 <ShareButton />
                 <ExportButton
                   from={from}

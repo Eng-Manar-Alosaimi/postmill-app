@@ -562,10 +562,15 @@ export class DiscordProvider extends SocialAbstract implements SocialProvider {
     }
   }
 
-  // Channel-level analytics: guild member counts via the bot token. `id` is the
-  // guild id (internalId) and the bot token rides on clientInformation.token
-  // (same as post()). Discord messages carry no per-post view metric, so there
-  // is no postAnalytics().
+  // Channel-level analytics via the bot token. `id` is the guild id
+  // (internalId) and the bot token rides on clientInformation.token (same as
+  // post()). Members and Online are stock metrics (one point, today). Messages
+  // and Active Members (distinct human authors) are daily series read from the
+  // text channels' history; bots are excluded. A channel the bot cannot read is
+  // skipped. When a channel's history is cut by the page cap, days older than
+  // what was fully read are not emitted, so no partial day is stored as real.
+  // Discord messages carry no per-post view metric, so there is no
+  // postAnalytics().
   async analytics(
     id: string,
     accessToken: string,
@@ -594,12 +599,186 @@ export class DiscordProvider extends SocialAbstract implements SocialProvider {
       };
 
       push('Members', guild?.approximate_member_count);
+      push('Online', guild?.approximate_presence_count);
+
+      // Isolated: a failed history read keeps the member counts.
+      const activity = await this.messageActivity(id, botToken, date).catch(() => undefined);
+      if (activity) {
+        result.push(
+          { label: 'Messages', data: activity.messages },
+          { label: 'Active Members', data: activity.activeMembers }
+        );
+      }
 
       return result;
     } catch (err) {
       this.logger.warn('Discord analytics failed');
       return [];
     }
+  }
+
+  private readonly maxHistoryPages = +(
+    process.env.DISCORD_ANALYTICS_MAX_PAGES || '10'
+  );
+
+  // Daily message counts and distinct human authors for the last `days` days,
+  // or undefined when no channel could be read.
+  private async messageActivity(
+    guildId: string,
+    botToken: string,
+    days: number
+  ): Promise<
+    | {
+        messages: { total: string; date: string }[];
+        activeMembers: { total: string; date: string }[];
+      }
+    | undefined
+  > {
+    const since = dayjs().subtract(Math.min(Math.max(days, 1), 90), 'day').startOf('day');
+    let coveredFrom = since;
+    const counts: Record<string, number> = {};
+    const authors: Record<string, Set<string>> = {};
+    let readAny = false;
+
+    for (const channel of await this.textChannels(guildId, botToken)) {
+      try {
+        const { messages, capped } = await this.channelHistory(channel.id, botToken, since);
+        readAny = true;
+        for (const msg of messages) {
+          if (msg.author?.bot) continue;
+          const day = dayjs(msg.timestamp).format('YYYY-MM-DD');
+          counts[day] = (counts[day] || 0) + 1;
+          (authors[day] ||= new Set()).add(msg.author?.id);
+        }
+        if (capped && messages.length) {
+          const fullyRead = dayjs(messages[messages.length - 1].timestamp)
+            .add(1, 'day')
+            .startOf('day');
+          if (fullyRead.isAfter(coveredFrom)) coveredFrom = fullyRead;
+        }
+      } catch {
+        // No access to this channel (or it failed): skip it.
+      }
+    }
+    if (!readAny) return undefined;
+
+    const messages: { total: string; date: string }[] = [];
+    const activeMembers: { total: string; date: string }[] = [];
+    for (
+      let day = coveredFrom;
+      !day.isAfter(dayjs(), 'day');
+      day = day.add(1, 'day')
+    ) {
+      const key = day.format('YYYY-MM-DD');
+      messages.push({ total: String(counts[key] || 0), date: key });
+      activeMembers.push({ total: String(authors[key]?.size || 0), date: key });
+    }
+    return { messages, activeMembers };
+  }
+
+  private async textChannels(guildId: string, botToken: string): Promise<{ id: string }[]> {
+    const list = (await (
+      await this.fetch(`https://discord.com/api/guilds/${guildId}/channels`, {
+        headers: { Authorization: `Bot ${botToken}` },
+      })
+    ).json()) as any[];
+    // 0 = text, 5 = announcement.
+    return (list || []).filter((c) => c.type === 0 || c.type === 5);
+  }
+
+  // Newest-first history back to `since`, at most maxHistoryPages pages of 100.
+  private async channelHistory(
+    channelId: string,
+    botToken: string,
+    since: dayjs.Dayjs
+  ): Promise<{ messages: any[]; capped: boolean }> {
+    const messages: any[] = [];
+    let before: string | undefined;
+    for (let page = 0; page < this.maxHistoryPages; page++) {
+      const url =
+        `https://discord.com/api/channels/${channelId}/messages?limit=100` +
+        (before ? `&before=${before}` : '');
+      const batch = (await (
+        await this.fetch(url, { headers: { Authorization: `Bot ${botToken}` } })
+      ).json()) as any[];
+      if (!batch?.length) return { messages, capped: false };
+      for (const msg of batch) {
+        if (dayjs(msg.timestamp).isBefore(since)) return { messages, capped: false };
+        messages.push(msg);
+      }
+      if (batch.length < 100) return { messages, capped: false };
+      before = batch[batch.length - 1].id;
+    }
+    return { messages, capped: true };
+  }
+
+  // Most active human members over the last `days` days, by message count.
+  async topMembers(
+    guildId: string,
+    botToken: string,
+    days: number,
+    limit = 10
+  ): Promise<{ id: string; name: string; avatar?: string; messages: number }[]> {
+    const since = dayjs().subtract(Math.min(Math.max(days, 1), 90), 'day').startOf('day');
+    const byAuthor: Record<string, { id: string; name: string; avatar?: string; messages: number }> = {};
+    for (const channel of await this.textChannels(guildId, botToken)) {
+      try {
+        const { messages } = await this.channelHistory(channel.id, botToken, since);
+        for (const msg of messages) {
+          const a = msg.author;
+          if (!a?.id || a.bot) continue;
+          const entry = (byAuthor[a.id] ||= {
+            id: a.id,
+            name: a.global_name || a.username || a.id,
+            ...(a.avatar ? { avatar: `https://cdn.discordapp.com/avatars/${a.id}/${a.avatar}.png` } : {}),
+            messages: 0,
+          });
+          entry.messages++;
+        }
+      } catch {
+        // No access to this channel: skip it.
+      }
+    }
+    return Object.values(byAuthor)
+      .sort((a, b) => b.messages - a.messages)
+      .slice(0, limit);
+  }
+
+  // Assignable roles: not @everyone and not managed by an integration/bot.
+  async guildRoles(guildId: string, botToken: string): Promise<{ id: string; name: string }[]> {
+    const roles = (await (
+      await this.fetch(`https://discord.com/api/guilds/${guildId}/roles`, {
+        headers: { Authorization: `Bot ${botToken}` },
+      })
+    ).json()) as any[];
+    return (roles || [])
+      .filter((r) => r.id !== guildId && !r.managed)
+      .sort((a, b) => b.position - a.position)
+      .map((r) => ({ id: String(r.id), name: r.name }));
+  }
+
+  // Moderation (bot needs Kick Members / Manage Roles in the server).
+  async kickMember(guildId: string, botToken: string, userId: string): Promise<void> {
+    await this.fetch(`https://discord.com/api/guilds/${guildId}/members/${userId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bot ${botToken}` },
+    });
+  }
+
+  async setMemberRole(
+    guildId: string,
+    botToken: string,
+    userId: string,
+    roleId: string,
+    add: boolean
+  ): Promise<void> {
+    await this.fetch(
+      `https://discord.com/api/guilds/${guildId}/members/${userId}/roles/${roleId}`,
+      {
+        method: add ? 'PUT' : 'DELETE',
+        headers: { Authorization: `Bot ${botToken}` },
+      }
+    );
   }
 
   override handleErrors(
