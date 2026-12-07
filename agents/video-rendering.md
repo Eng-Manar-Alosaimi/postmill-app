@@ -12,7 +12,7 @@ with one `video_export` credit charged. Sibling docs: `agents/backend.md`,
 |---|---|---|---|
 | `design` | `provider = 'chromium-ffmpeg'` | Encodes a Designer timeline composition (headless Chromium frame capture → FFmpeg) to mp4/webm/gif/animated-webp + thumbnail | `POST /design/render-video` → `VideoRenderService.enqueueRender` |
 | `merge` | `model = 'local/ffmpeg-merge'` | FFmpeg trim + xfade merge of stored clips | Replicate-studio clip-merge flow → `ReplicateRunnerService` (~line 450) resolves clips host-side into the workdir, then `VideoRenderService.enqueueMerge` |
-| `silence-cut` | `model = 'local/ffmpeg-silence-cut'` | FFmpeg `silencedetect` + trim/concat that drops the pauses from one stored video (`media/video-tools/silence-cut.ts`). In-process only (no Podman spec) | Opt-in Video tools section → `POST /media/replicate/silence-cut` (403 unless `Organization.videoToolsEnabled`) → `ReplicateRunnerService.runSilenceCut` resolves the file to `raw_0.mp4`, then `VideoRenderService.enqueueSilenceCut`. Charged one `video_export` credit like a merge |
+| `video-tool` | `model` in `VIDEO_TOOL_MODELS` (`local/ffmpeg-silence-cut`, `-platform-version`, `-audio-cleanup`, `-short-clip`) | FFmpeg edits of one stored video (`media/video-tools/video-tool-jobs.ts` → `silence-cut.ts` / `video-ops.ts`). In-process only (no Podman spec) | Opt-in Video tools section → `POST /media/video-tools/*` (403 unless `Organization.videoToolsEnabled`) → `VideoToolsService._enqueue` creates the job, resolves the file to `raw_0.mp4`, then `VideoRenderService.enqueueVideoTool` (params in Redis `video-render:video-tool:<jobId>`). One job per output; each charged one `video_export` credit like a merge |
 | template preview | `provider = 'chromium-ffmpeg'`, `creditType = 'none'`, payload carries `templateId` | Cheap animated-WebP thumbnail for a video-mode template (first 3 s, 12 fps, 0.5× scale) | Automatic fire-and-forget from `DesignTemplateController` create/update → `VideoRenderService.enqueueTemplatePreview` |
 
 ## Template animated previews
@@ -239,7 +239,7 @@ client already uploads. The flow reuses the `design` pipeline end-to-end:
    (`libraries/nestjs-libraries/src/inngest/activities/media-jobs.activity.ts`), which:
    - No-ops unless the job is still `pending` (idempotency — guarantees exactly one
      credit charge).
-   - Routes merge jobs to `processMergeRender`, silence-cut jobs to `processSilenceCutRender`, design jobs to `processVideoRender`.
+   - Routes merge jobs to `processMergeRender`, video-tool jobs (`isVideoToolModel`) to `processVideoToolRender`, design jobs to `processVideoRender`.
    - After a **confirmed-completed** render, charges one credit:
      `SubscriptionService.recordCredit(org, 'video_export')` — a plain insert,
      deliberately **not** transaction-wrapped (a ~5 s interactive-transaction timeout
@@ -531,3 +531,17 @@ Video tools section. Read/write it via `GET`/`POST /settings/video-tools` (`sett
 on (pinned like the render queue, so it is not a `MEDIA_TABS` studio and the 46-tool count is
 unchanged), and the Settings › Video tools page holds the toggle. New tools in this section must
 check the flag server-side, not only hide in the UI.
+
+Tools (`VideoToolsService`, `apps/backend/src/api/routes/video-tools.controller.ts`, all under
+`/media/video-tools`):
+
+| Route | What | How |
+|---|---|---|
+| `POST /silence-cut` | Remove silent parts | queued `video-tool` job |
+| `POST /platform-versions` | One copy per platform (`PLATFORM_VERSION_PRESETS`: size + length cap, centre crop) | one queued job per preset |
+| `POST /audio-cleanup` | Noise reduction + loudness to -16 LUFS (`AUDIO_CLEANUP_FILTER`) | queued job |
+| `POST /covers`, `POST /covers/save` | Frame candidates as data URLs; save one full-size frame to the library (`storeToolArtifact`) | synchronous |
+| `POST /highlights` → `POST /short-clips` | Speech-to-text + `utility` LLM proposes 15–90s moments (`highlights.ts`); chosen ranges become vertical clips. 503 `ai_not_configured` with no AI provider (no env fallback) | synchronous find, one queued job per clip |
+| `POST /brand-banners` | Brand kit → one Designer design with YouTube/X/LinkedIn/Facebook banner outputs, text kept in each platform's safe area (`brand-banners.ts`) | synchronous, returns `designId` |
+| `GET /performance?fileId=` | Latest metrics of each published post that used this media, per channel | synchronous read |
+

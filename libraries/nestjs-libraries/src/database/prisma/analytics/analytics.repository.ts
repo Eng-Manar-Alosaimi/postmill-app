@@ -69,6 +69,48 @@ export class AnalyticsRepository {
     });
   }
 
+  // Video tools › performance: published posts that attached a given media file
+  // (Post.image is a JSON string of [{ id, path, ... }], so match id or path).
+  getPublishedPostsUsingMedia(orgId: string, fileId: string, filePath: string) {
+    return this._post.model.post.findMany({
+      where: {
+        organizationId: orgId,
+        deletedAt: null,
+        state: 'PUBLISHED',
+        OR: [{ image: { contains: fileId } }, { image: { contains: filePath } }],
+      },
+      select: {
+        id: true,
+        publishDate: true,
+        releaseURL: true,
+        integration: {
+          select: { id: true, name: true, picture: true, providerIdentifier: true },
+        },
+      },
+      orderBy: { publishDate: 'desc' },
+      take: 50,
+    });
+  }
+
+  // Latest level per (post, metric) for the given posts.
+  async getLatestPostMetrics(
+    orgId: string,
+    postIds: string[],
+  ): Promise<{ postId: string; metric: string; value: number }[]> {
+    if (postIds.length === 0) return [];
+    return this._prisma.$queryRaw<
+      Array<{ postId: string; metric: string; value: number }>
+    >`
+      SELECT DISTINCT ON (pas."postId", pas."metric")
+        pas."postId", pas."metric", pas."value"
+      FROM "PostAnalyticsSnapshot" pas
+      WHERE
+        pas."organizationId" = ${orgId}
+        AND pas."postId" IN (${Prisma.join(postIds)})
+      ORDER BY pas."postId", pas."metric", pas."date" DESC
+    `;
+  }
+
   // R1.3: latest post-snapshot LEVEL strictly before `before`, one row per
   // (postId, metric), for the same campaign/integration scoping as
   // getPostSnapshotsByCampaigns. This is the per-post baseline the level-

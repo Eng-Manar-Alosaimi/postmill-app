@@ -93,6 +93,8 @@ import { AdminOrgsController } from '@postmill-ai/backend/api/routes/admin.orgs.
 import { InngestModule } from '@postmill-ai/nestjs-libraries/inngest/inngest.module';
 import { ReplicateStudioModule } from '@postmill-ai/nestjs-libraries/media/replicate-studio/replicate-studio.module';
 import { ReplicateStudioController } from './routes/replicate-studio.controller';
+import { VideoToolsController } from './routes/video-tools.controller';
+import { VideoToolsModule } from '@postmill-ai/nestjs-libraries/media/video-tools/video-tools.module';
 import { HeyGenModule } from '@postmill-ai/nestjs-libraries/media/heygen/heygen.module';
 import { HeyGenController } from './routes/heygen.controller';
 import { MediaStudioModule } from '@postmill-ai/nestjs-libraries/media/studio/studio.module';
@@ -165,6 +167,7 @@ export const authenticatedController = [
   DesignTemplateController,
   DesignerProxyController,
   ReplicateStudioController,
+  VideoToolsController,
   HeyGenController,
   MediaStudioController,
   DeepgramController,
@@ -181,7 +184,7 @@ export const authenticatedController = [
   TemplateStoreController,
 ];
 @Module({
-  imports: [UploadModule, InngestModule, ReplicateStudioModule, HeyGenModule, MediaStudioModule, DesignerAssistantModule, DeepgramModule, AiDesignerModule],
+  imports: [UploadModule, InngestModule, ReplicateStudioModule, VideoToolsModule, HeyGenModule, MediaStudioModule, DesignerAssistantModule, DeepgramModule, AiDesignerModule],
   controllers: [
     RootController,
     HealthController,

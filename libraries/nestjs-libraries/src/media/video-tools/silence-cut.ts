@@ -1,8 +1,6 @@
-import { execFile } from 'child_process';
-import { promisify } from 'util';
-import * as fs from 'fs';
+import { probe, runFfmpeg } from './ffmpeg';
 
-const execFileAsync = promisify(execFile);
+export { parseDuration } from './ffmpeg';
 
 /**
  * Silence cut: drop the quiet stretches of a talking video. Pure ffmpeg over a
@@ -37,15 +35,6 @@ const MIN_KEEP_SEC = 0.1;
 // fragments this much is noise, not pauses, so fail clearly instead.
 export const MAX_KEEP_SEGMENTS = 400;
 
-function getFfmpegPath(): string {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const staticPath = require('ffmpeg-static') as string | undefined;
-    if (staticPath && fs.existsSync(staticPath)) return staticPath;
-  } catch {}
-  return 'ffmpeg';
-}
-
 /** Parse ffmpeg `silencedetect` stderr into silence ranges (seconds). */
 export function parseSilences(stderr: string, durationSec: number): TimeRange[] {
   const out: TimeRange[] = [];
@@ -67,13 +56,6 @@ export function parseSilences(stderr: string, durationSec: number): TimeRange[] 
     out.push({ start: openStart, end: durationSec });
   }
   return out;
-}
-
-/** Parse the container duration (seconds) from ffmpeg stderr; null when absent. */
-export function parseDuration(stderr: string): number | null {
-  const m = stderr.match(/Duration:\s(\d+):(\d+):(\d+(?:\.\d+)?)/);
-  if (!m) return null;
-  return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseFloat(m[3]);
 }
 
 /** The complement of the silences, padded and clamped to [0, duration]. */
@@ -124,28 +106,6 @@ export function buildConcatFilter(ranges: TimeRange[], hasAudio: boolean): strin
   return parts.join(';');
 }
 
-async function runFfmpeg(args: string[]): Promise<string> {
-  try {
-    const { stderr } = await execFileAsync(getFfmpegPath(), args, {
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    return stderr;
-  } catch (err) {
-    const stderr = (err as { stderr?: string }).stderr || '';
-    throw new Error(`ffmpeg failed: ${stderr.slice(-800) || (err as Error).message}`);
-  }
-}
-
-// `ffmpeg -i` with no output exits non-zero by design; only its stderr matters.
-async function probe(inputPath: string): Promise<string> {
-  try {
-    const { stderr } = await execFileAsync(getFfmpegPath(), ['-hide_banner', '-i', inputPath]);
-    return stderr;
-  } catch (err) {
-    return (err as { stderr?: string }).stderr || '';
-  }
-}
-
 export interface SilenceCutResult {
   originalSec: number;
   keptSec: number;
@@ -161,16 +121,9 @@ export async function cutSilenceLocalFile(
   outputPath: string,
   options: SilenceCutOptions = DEFAULT_SILENCE_CUT,
 ): Promise<SilenceCutResult> {
-  const info = await probe(inputPath);
-  if (!/Stream #\d+:\d+.*Video:/.test(info)) {
-    throw new Error('Could not read this file as a video');
-  }
-  if (!/Stream #\d+:\d+.*Audio:/.test(info)) {
-    throw new Error('This video has no sound, so there are no pauses to remove');
-  }
-  const duration = parseDuration(info);
-  if (!duration) {
-    throw new Error('Could not read the video length');
+  const { durationSec: duration, hasAudio } = await probe(inputPath);
+  if (!hasAudio) {
+    throw new Error('This video has no sound, so there are no silent parts to remove');
   }
 
   const detect = await runFfmpeg([

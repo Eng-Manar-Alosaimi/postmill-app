@@ -8742,21 +8742,140 @@ paths:
           description: ""
       tags:
         - Replicate Studio
-  /media/replicate/silence-cut:
+  /media/video-tools/silence-cut:
     post:
-      operationId: ReplicateStudioController_silenceCut
+      operationId: VideoToolsController_silenceCut
       parameters: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SilenceCutDto"
+              $ref: "#/components/schemas/VideoToolSourceDto"
       responses:
         "201":
           description: ""
       tags:
-        - Replicate Studio
+        - Video Tools
+  /media/video-tools/audio-cleanup:
+    post:
+      operationId: VideoToolsController_audioCleanup
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoToolSourceDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Video Tools
+  /media/video-tools/platform-versions:
+    post:
+      operationId: VideoToolsController_platformVersions
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformVersionsDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Video Tools
+  /media/video-tools/covers:
+    post:
+      operationId: VideoToolsController_covers
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoToolSourceDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Video Tools
+  /media/video-tools/covers/save:
+    post:
+      operationId: VideoToolsController_saveCover
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveCoverDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Video Tools
+  /media/video-tools/highlights:
+    post:
+      operationId: VideoToolsController_highlights
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoToolSourceDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Video Tools
+  /media/video-tools/short-clips:
+    post:
+      operationId: VideoToolsController_shortClips
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShortClipsDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Video Tools
+  /media/video-tools/performance:
+    get:
+      operationId: VideoToolsController_performance
+      parameters:
+        - name: fileId
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Video Tools
+  /media/video-tools/brand-banners:
+    post:
+      operationId: VideoToolsController_brandBanners
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandBannersDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Video Tools
   /media/heygen/status:
     get:
       operationId: HeyGenController_getStatus
@@ -14087,17 +14206,87 @@ components:
       required:
         - clips
         - transitions
-    SilenceCutDto:
+    VideoToolSourceDto:
       type: object
       properties:
         fileId:
           type: string
-          description: Media-library video to tighten.
         folderId:
           type: string
           nullable: true
       required:
         - fileId
+    PlatformVersionsDto:
+      type: object
+      properties:
+        fileId:
+          type: string
+        folderId:
+          type: string
+          nullable: true
+        presetIds:
+          description: "PLATFORM_VERSION_PRESETS ids: tiktok, reels, shorts, square, landscape."
+          minItems: 1
+          maxItems: 5
+          type: array
+          items:
+            type: string
+      required:
+        - fileId
+        - presetIds
+    SaveCoverDto:
+      type: object
+      properties:
+        fileId:
+          type: string
+        folderId:
+          type: string
+          nullable: true
+        timeSec:
+          type: number
+          minimum: 0
+      required:
+        - fileId
+        - timeSec
+    ShortClipRangeDto:
+      type: object
+      properties:
+        startSec:
+          type: number
+          minimum: 0
+        endSec:
+          type: number
+          minimum: 0
+      required:
+        - startSec
+        - endSec
+    ShortClipsDto:
+      type: object
+      properties:
+        fileId:
+          type: string
+        folderId:
+          type: string
+          nullable: true
+        clips:
+          minItems: 1
+          maxItems: 6
+          type: array
+          items:
+            $ref: "#/components/schemas/ShortClipRangeDto"
+      required:
+        - fileId
+        - clips
+    BrandBannersDto:
+      type: object
+      properties:
+        brandId:
+          type: string
+        tagline:
+          type: string
+          maxLength: 80
+      required:
+        - brandId
     SceneBackgroundDto:
       type: object
       properties:
