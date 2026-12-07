@@ -72,19 +72,22 @@ describe('SetupWizard', () => {
     window.sessionStorage.clear();
   });
 
-  it('disables Next on the LLM step when no LLM is active', () => {
-    window.sessionStorage.setItem('setup:step', '1');
-    render(<SetupWizard />);
-    const next = screen.getByRole('button', { name: /next/i }) as HTMLButtonElement;
-    expect(next.disabled).toBe(true);
-  });
-
-  it('enables Next on the LLM step when an LLM is active', () => {
-    summaryData = { aiProviderActive: true };
+  // AI is optional: the LLM step can be passed or skipped without a provider.
+  it('lets the LLM step be skipped without an active LLM', () => {
     window.sessionStorage.setItem('setup:step', '1');
     render(<SetupWizard />);
     const next = screen.getByRole('button', { name: /next/i }) as HTMLButtonElement;
     expect(next.disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(screen.getByTestId('stepper-2')).toBeDefined();
+  });
+
+  it('can finish setup without an active LLM', async () => {
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ setupCompleted: true }) });
+    render(<SetupWizard />);
+    fireEvent.click(screen.getByRole('button', { name: /finish setup/i }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/dashboard'));
+    expect(mockFetch).toHaveBeenCalledWith('/settings/setup/complete', { method: 'POST' });
   });
 
   it('advances to the next step when Next is clicked', () => {

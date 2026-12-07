@@ -6,7 +6,7 @@ When a brand-new organization is created, Postmill shows a one-time onboarding w
 
 1. **Import** — optional: move an existing organization into this one from an
    [Organization export](./organization-export.md) archive.
-2. **LLM provider (required)** — connect and activate at least one AI provider.
+2. **LLM provider** — optional: connect and activate an AI provider. AI features (writing posts, replies, summaries) ask for one when you first use them.
 3. **AI media providers** — optional image/video/audio generation providers.
 4. **Channels** — optional social-channel OAuth apps.
 5. **Content packs** — optional premium stock-media provider.
@@ -18,7 +18,7 @@ The wizard reuses the same [Settings](./settings.md) panels you will see later, 
 
 Setup configures organization-level providers, so only an owner or admin can complete it: finishing calls `POST /settings/setup/complete`, which requires the `settings:update` permission. A member who opens `/setup` is sent to `/dashboard` instead — also when the permission lookup itself fails (for example while the backend restarts), rather than being stranded on the wizard. If the backend restarts during your session, the wizard keeps retrying its permission and account lookups and revalidates when the connection is back, so **Finish setup** recovers on its own.
 
-Every step except **LLM** and the final **VPN** step has a **Skip** button (the last step shows **Finish setup** instead). The wizard footer links back to this guide (**Need help? Read the setup guide**) and to **Contact support**.
+Every step except the final **VPN** step has a **Skip** button, and **Finish setup** is available on every step. The wizard footer links back to this guide (**Need help? Read the setup guide**) and to **Contact support**.
 
 ## The Import step
 
@@ -35,24 +35,24 @@ complete. See [Organization export](./organization-export.md) for what is and is
 
 ## The LLM step
 
-Postmill uses AI to help write posts, replies, and media descriptions, so this step needs an API key from an AI provider. The key is stored encrypted, and you can change or remove the provider at any time in **Settings**.
+Postmill uses AI to help write posts, replies, and media descriptions. This step is optional: without a provider AI is off, and each AI feature points you to **Settings → AI** when you use it. The key is stored encrypted, and you can change or remove the provider at any time in **Settings**.
 
 - Providers marked **Easiest to start** are the recommended picks for first-timers; **Free tier available** marks providers (Google, Groq, OpenRouter) that offer a free tier.
 - A provider's form shows a **Where do I get my API key?** link to that provider's API-keys page (OpenAI, Google, Anthropic, Groq, OpenRouter, DeepSeek, Mistral, xAI) and, where available, a **Docs** link.
 - If a pasted key doesn't match the provider's usual prefix, a non-blocking warning asks you to double-check it.
 - Saving tests the connection first. If the test fails, nothing is saved and the provider's actual error (for example, an invalid API key) is shown; **Save anyway** stores the configuration regardless.
 
-The first provider you save is activated automatically, which unlocks **Next**.
+The first provider you save is activated automatically.
 
 ## Finishing setup
 
-The **Finish setup** button appears only after the LLM step has an active provider. Clicking it:
+**Finish setup** works with or without an AI provider. Clicking it:
 
 - calls `POST /settings/setup/complete` (owners/admins — `settings:update`),
 - sets `Organization.setupCompletedAt` to the current time,
 - redirects to `/dashboard`.
 
-Once `setupCompletedAt` is set, the organization never sees the wizard again, even if the LLM provider is later removed. Existing organizations are backfilled as already complete when the feature is deployed.
+Once `setupCompletedAt` is set, the organization never sees the wizard again. Existing organizations are backfilled as already complete when the feature is deployed.
 
 ## Post-setup checklist
 

@@ -1,5 +1,5 @@
 import { Integration } from '@prisma/client';
-import { SocialCommentDTO } from './social';
+import { SocialCommentDTO, SocialTrendsResult } from './social';
 
 /**
  * Legacy-named social provider types, relocated into the kernel (step 7.5.2) so
@@ -48,6 +48,10 @@ export interface IAuthenticator {
     date: number,
     clientInformation?: ClientInformation
   ): Promise<AnalyticsData[]>;
+  trends?(
+    accessToken: string,
+    clientInformation?: ClientInformation
+  ): Promise<SocialTrendsResult>;
   postAnalytics?(
     integrationId: string,
     accessToken: string,

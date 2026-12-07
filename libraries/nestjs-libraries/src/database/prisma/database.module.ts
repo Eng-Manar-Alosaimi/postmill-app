@@ -142,6 +142,7 @@ import { AnalyticsService } from '@postmill-ai/nestjs-libraries/analytics/analyt
 import { AnalyticsOverviewService } from '@postmill-ai/nestjs-libraries/analytics/analytics-overview.service';
 import { AnalyticsDetailService } from '@postmill-ai/nestjs-libraries/analytics/analytics-detail.service';
 import { AnalyticsInsightsService } from '@postmill-ai/nestjs-libraries/analytics/analytics-insights.service';
+import { XTrendsService } from '@postmill-ai/nestjs-libraries/analytics/x-trends.service';
 import { AnalyticsExportService } from '@postmill-ai/nestjs-libraries/analytics/analytics-export.service';
 import { AnalyticsLiveFallbackService } from '@postmill-ai/nestjs-libraries/analytics/analytics-live-fallback';
 import { AnalyticsShareService } from '@postmill-ai/nestjs-libraries/analytics/analytics-share.service';
@@ -291,6 +292,7 @@ import { OrgImportRepository } from '@postmill-ai/nestjs-libraries/database/pris
     AnalyticsOverviewService,
     AnalyticsDetailService,
     AnalyticsInsightsService,
+    XTrendsService,
     AnalyticsExportService,
     AnalyticsLiveFallbackService,
     AnalyticsShareService,

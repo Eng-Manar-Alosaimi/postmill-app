@@ -204,7 +204,10 @@ export const PROVIDER_METRIC_MAP: Record<string, Record<string, string>> = {
     Saves: 'saves',
   },
   x: {
-    // Channel-level (analytics) — labels are derived via key.toUpperCase()
+    // Channel-level (analytics) — labels are derived via key.toUpperCase().
+    // FOLLOWERS is the account's current followers_count (one point, today);
+    // the others are daily series keyed by each post's publish day.
+    FOLLOWERS: 'followers',
     IMPRESSION: 'impressions',
     BOOKMARK: 'bookmarks',
     LIKE: 'likes',

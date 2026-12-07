@@ -10348,6 +10348,99 @@ paths:
           description: ""
       tags:
         - Analytics
+  /public/v1/analytics/channel/{integrationId}/summary:
+    post:
+      operationId: PublicAnalyticsV1Controller_channelSummary
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: from
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: to
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: integrations
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: compare
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: campaigns
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: tz
+          required: false
+          in: query
+          schema:
+            pattern: ^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$
+            type: string
+        - name: lang
+          required: false
+          in: query
+          schema:
+            pattern: ^[a-z]{2,3}(-[A-Za-z]{2,4})?$
+            type: string
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Analytics
+  /public/v1/analytics/channel/{integrationId}/x-trends:
+    get:
+      operationId: PublicAnalyticsV1Controller_xTrends
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Analytics
+  /public/v1/analytics/channel/{integrationId}/x-trends/suggestions:
+    post:
+      operationId: PublicAnalyticsV1Controller_xTrendSuggestions
+      parameters:
+        - name: integrationId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/XTrendSuggestionsDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Analytics
   /public/v1/analytics/export:
     get:
       operationId: PublicAnalyticsV1Controller_exportData
@@ -14192,6 +14285,18 @@ components:
       required:
         - methodName
         - data
+    XTrendSuggestionsDto:
+      type: object
+      properties:
+        trend:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lang:
+          type: string
+          pattern: ^[a-z]{2,3}(-[A-Za-z]{2,4})?$
+      required:
+        - trend
     CreateAlertRuleDto:
       type: object
       properties:

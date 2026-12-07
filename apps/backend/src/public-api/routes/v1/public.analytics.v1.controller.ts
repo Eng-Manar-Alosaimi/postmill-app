@@ -19,11 +19,14 @@ import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.r
 import { ApiTags } from '@nestjs/swagger';
 import { AnalyticsService, BestTimeEntry } from '@postmill-ai/nestjs-libraries/analytics/analytics.service';
 import { AnalyticsShareService } from '@postmill-ai/nestjs-libraries/analytics/analytics-share.service';
+import { XTrendsService } from '@postmill-ai/nestjs-libraries/analytics/x-trends.service';
 import {
   AnalyticsDateRangeDto,
   AnalyticsPostsQueryDto,
   AnalyticsExportQueryDto,
+  ChannelSummaryQueryDto,
   UpdateWatchlistDto,
+  XTrendSuggestionsDto,
 } from '@postmill-ai/nestjs-libraries/dtos/analytics/analytics.query.dto';
 import {
   CreateAlertRuleDto,
@@ -121,6 +124,7 @@ export class PublicAnalyticsV1Controller {
     private _watchlistService: WatchlistService,
     private _shareService: AnalyticsShareService,
     private _campaignsService: CampaignsService,
+    private _xTrendsService: XTrendsService,
   ) {}
 
   @Get('/overview')
@@ -348,6 +352,49 @@ export class PublicAnalyticsV1Controller {
     validateWindowCap(query.from, query.to);
 
     return this._analyticsService.narrate(org, query.from, query.to);
+  }
+
+  // Single-channel "what happened / what to do" summary (X dashboard).
+  // Rule-based findings always; an AI narrative when the org has a provider
+  // (generateText enforces the AI budget). POST because it can spend AI budget.
+  @Post('/channel/:integrationId/summary')
+  @RequirePermission('analytics', 'read')
+  async channelSummary(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+    @Query() query: ChannelSummaryQueryDto,
+  ) {
+    validateDateRange(query.from, query.to);
+    validateToGteFrom(query.from, query.to);
+    validateWindowCap(query.from, query.to);
+
+    return this._analyticsService.getChannelSummary(org, integrationId, query.from, query.to, {
+      tz: query.tz,
+      lang: query.lang,
+    });
+  }
+
+  // X trends agent. Trends for the account (personalized, else Saudi Arabia),
+  // cached for a few hours because X bills every read.
+  @Get('/channel/:integrationId/x-trends')
+  async xTrends(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+  ) {
+    return this._xTrendsService.getTrends(org, integrationId);
+  }
+
+  // AI tweet suggestions for one trend. Nothing is posted: the UI opens the
+  // composer with the chosen text for the person to edit and approve. POST
+  // because it spends AI budget; same posture as channelSummary.
+  @Post('/channel/:integrationId/x-trends/suggestions')
+  @RequirePermission('analytics', 'read')
+  async xTrendSuggestions(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+    @Body() body: XTrendSuggestionsDto,
+  ) {
+    return this._xTrendsService.suggestTweets(org, integrationId, body.trend, body.lang);
   }
 
   @Get('/export')

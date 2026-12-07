@@ -1837,6 +1837,68 @@ describe('AnalyticsService', () => {
     });
   });
 
+  // X dashboard — single-channel summary: rules always, AI when available.
+  describe('getChannelSummary', () => {
+    const xIntegration = { ...mockIntegration, id: 'x1', name: 'My X', providerIdentifier: 'x' };
+
+    beforeEach(() => {
+      (analyticsRepository.getIntegrations as any).mockResolvedValue([xIntegration]);
+      (analyticsRepository.getSnapshots as any).mockResolvedValue([
+        { integrationId: 'x1', metric: 'impressions', value: 500, date: d(2024, 1, 3) },
+        { integrationId: 'x1', metric: 'likes', value: 20, date: d(2024, 1, 3) },
+      ]);
+    });
+
+    it('404s for a channel outside the org', async () => {
+      (analyticsRepository.getIntegrations as any).mockResolvedValue([]);
+      await expect(
+        service.getChannelSummary(mockOrg, 'other-org-channel', '2024-01-01', '2024-01-07'),
+      ).rejects.toThrow(NotFoundException);
+      expect(analyticsRepository.getIntegrations).toHaveBeenCalledWith('org1', ['other-org-channel']);
+    });
+
+    it('returns the rule summary with ai not_configured when the org has no provider', async () => {
+      aiModelProvider.resolveConfigForScope.mockResolvedValue(null);
+      const r = await service.getChannelSummary(mockOrg, 'x1', '2024-01-01', '2024-01-07');
+
+      expect(r.ai).toEqual({ status: 'not_configured' });
+      expect(aiModelProvider.generateText).not.toHaveBeenCalled();
+      expect(r.findings).toContainEqual(
+        expect.objectContaining({ type: 'metric_change', metric: 'impressions', total: 500 }),
+      );
+      expect(r.actions).toContainEqual({ type: 'collect_more_posts' });
+    });
+
+    it('adds the AI narrative in the requested language when a provider is active', async () => {
+      aiModelProvider.resolveConfigForScope.mockResolvedValue({ providerId: 'openai' });
+      aiModelProvider.generateText.mockResolvedValue('  Impressions held steady.  ');
+      const r = await service.getChannelSummary(mockOrg, 'x1', '2024-01-01', '2024-01-07', {
+        lang: 'ar',
+        tz: 'Asia/Riyadh',
+      });
+
+      expect(r.ai).toEqual({ status: 'ok', text: 'Impressions held steady.' });
+      const [, prompt, opts] = aiModelProvider.generateText.mock.calls[0];
+      expect(prompt).toContain('"timezone":"Asia/Riyadh"');
+      expect(opts.system).toContain('"ar"');
+      expect(opts.orgId).toBe('org1');
+    });
+
+    it('falls back to rules when the AI budget is exhausted or generation fails', async () => {
+      const { BudgetExceeded } = await import('@postmill-ai/nestjs-libraries/ai/governance/errors');
+      aiModelProvider.resolveConfigForScope.mockResolvedValue({ providerId: 'openai' });
+
+      aiModelProvider.generateText.mockRejectedValueOnce(new BudgetExceeded('over', 'utility', 'org1'));
+      const budget = await service.getChannelSummary(mockOrg, 'x1', '2024-01-01', '2024-01-07');
+      expect(budget.ai).toEqual({ status: 'budget_exceeded' });
+      expect(budget.findings.length).toBeGreaterThan(0);
+
+      aiModelProvider.generateText.mockRejectedValueOnce(new Error('provider down'));
+      const failed = await service.getChannelSummary(mockOrg, 'x1', '2024-01-01', '2024-01-07');
+      expect(failed.ai).toEqual({ status: 'failed' });
+    });
+  });
+
   // R2.5 — a provided alert-rule integrationId must belong to the org.
   describe('alert-rule integrationId org-ownership (R2.5)', () => {
     const UUID = '11111111-1111-4111-8111-111111111111';

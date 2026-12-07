@@ -10,6 +10,10 @@ import {
   Sections,
 } from '@postmill-ai/backend/services/auth/permissions/permission.exception.class';
 
+vi.mock('@postmill-ai/nestjs-libraries/analytics/x-trends.service', () => ({
+  XTrendsService: class MockXTrendsService {},
+}));
+
 vi.mock('@postmill-ai/nestjs-libraries/analytics/analytics.service', () => ({
   AnalyticsService: class MockAnalyticsService {
     getOverview = vi.fn();
@@ -29,6 +33,7 @@ vi.mock('@postmill-ai/nestjs-libraries/analytics/analytics.service', () => ({
     refreshChannel = vi.fn();
     getContentInsights = vi.fn();
     narrate = vi.fn();
+    getChannelSummary = vi.fn();
     getFollowerSeries = vi.fn();
     listAlertRules = vi.fn();
     createAlertRule = vi.fn();
@@ -81,9 +86,11 @@ describe('PublicAnalyticsV1Controller', () => {
   let service: AnalyticsService;
   let watchlistService: any;
   let shareService: any;
+  let xTrendsService: any;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    xTrendsService = { getTrends: vi.fn(), suggestTweets: vi.fn() };
     service = new (AnalyticsService as any)();
     watchlistService = {
       list: vi.fn(),
@@ -102,6 +109,7 @@ describe('PublicAnalyticsV1Controller', () => {
       watchlistService,
       shareService,
       { get: vi.fn() } as any,
+      xTrendsService,
     );
   });
 
@@ -484,6 +492,39 @@ describe('PublicAnalyticsV1Controller', () => {
     });
   });
 
+  describe('channel summary (X dashboard)', () => {
+    it('delegates with the channel, range, tz and lang', async () => {
+      (service.getChannelSummary as any).mockResolvedValue({ findings: [], actions: [], ai: { status: 'not_configured' } });
+      const result = await controller.channelSummary(mockOrg, 'x1', { ...dq(), tz: 'Asia/Riyadh', lang: 'ar' } as any);
+      expect(service.getChannelSummary).toHaveBeenCalledWith(mockOrg, 'x1', '2024-01-01', '2024-01-07', {
+        tz: 'Asia/Riyadh',
+        lang: 'ar',
+      });
+      expect(result.ai).toEqual({ status: 'not_configured' });
+    });
+
+    it('validates the date range', async () => {
+      await expect(controller.channelSummary(mockOrg, 'x1', dq({ from: '' }) as any)).rejects.toThrow(BadRequestException);
+      expect(service.getChannelSummary).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('X trends agent', () => {
+    it('xTrends delegates with the org and channel', async () => {
+      xTrendsService.getTrends.mockResolvedValue({ source: 'location', trends: [], fetchedAt: 'now' });
+      const result = await controller.xTrends(mockOrg, 'x1');
+      expect(xTrendsService.getTrends).toHaveBeenCalledWith(mockOrg, 'x1');
+      expect(result.source).toBe('location');
+    });
+
+    it('xTrendSuggestions delegates with the trend and lang', async () => {
+      xTrendsService.suggestTweets.mockResolvedValue({ suggestions: ['a'] });
+      const result = await controller.xTrendSuggestions(mockOrg, 'x1', { trend: '#Riyadh', lang: 'ar' });
+      expect(xTrendsService.suggestTweets).toHaveBeenCalledWith(mockOrg, 'x1', '#Riyadh', 'ar');
+      expect(result.suggestions).toEqual(['a']);
+    });
+  });
+
   describe('watchlist series (6.3)', () => {
     const CID = '11111111-1111-4111-8111-111111111111';
 
@@ -644,9 +685,21 @@ describe('AuthZ decorator metadata (R2.1 / R2.2)', () => {
     expect(requirePerm('narrate')).toEqual({ resource: 'analytics', action: 'read' });
   });
 
+  // Same posture as narrate: a POST that may spend AI budget, readable by
+  // anyone with analytics:read.
+  it('channelSummary requires analytics:read and has no CheckPolicies gate', () => {
+    expect(checkPolicies('channelSummary')).toBeUndefined();
+    expect(requirePerm('channelSummary')).toEqual({ resource: 'analytics', action: 'read' });
+  });
+
+  it('xTrendSuggestions requires analytics:read and has no CheckPolicies gate', () => {
+    expect(checkPolicies('xTrendSuggestions')).toBeUndefined();
+    expect(requirePerm('xTrendSuggestions')).toEqual({ resource: 'analytics', action: 'read' });
+  });
+
   // GET routes stay on the org-scope default (no RequirePermission).
   it('read routes are not RBAC-gated', () => {
-    for (const m of ['getOverview', 'getChannel', 'listAnomalies', 'listAlertRules', 'listWatchlist']) {
+    for (const m of ['getOverview', 'getChannel', 'listAnomalies', 'listAlertRules', 'listWatchlist', 'xTrends']) {
       expect(requirePerm(m)).toBeUndefined();
     }
   });

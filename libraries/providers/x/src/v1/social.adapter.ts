@@ -9,6 +9,7 @@ import {
   PostResponse,
   SocialCommentDTO,
   SocialProvider,
+  SocialTrendsResult,
 } from '@postmill-ai/provider-kernel';
 import { lookup } from 'mime-types';
 import sharp from 'sharp';
@@ -716,6 +717,55 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     return allTweets;
   };
 
+  // Trends for the trends agent. Personalized trends need X Premium on the
+  // connected account (user context); when they are unavailable or empty we
+  // fall back to Saudi Arabia's trends (Yahoo WOEID 23424938, app-only auth).
+  async trends(
+    accessToken: string,
+    clientInformation?: ClientInformation
+  ): Promise<SocialTrendsResult> {
+    const appKey = clientInformation?.client_id || '';
+    const appSecret = clientInformation?.client_secret || '';
+
+    try {
+      const client = await this.getClient(accessToken, appKey, appSecret);
+      const res = await client.v2.get<{
+        data?: { trend_name?: string; post_count?: string; category?: string }[];
+      }>('users/personalized_trends', {
+        'personalized_trend.fields': 'trend_name,post_count,category',
+      });
+      const trends = (res?.data || [])
+        .filter((t) => t.trend_name)
+        .map((t) => ({
+          name: t.trend_name!,
+          ...(t.post_count ? { volume: t.post_count } : {}),
+          ...(t.category ? { category: t.category } : {}),
+        }));
+      if (trends.length) {
+        return { source: 'personalized', trends };
+      }
+    } catch {
+      this.logger.warn('X personalized trends unavailable; using location trends');
+    }
+
+    const app = await new TwitterApi({ appKey, appSecret }).appLogin();
+    const res = await app.v2.get<{
+      data?: { trend_name?: string; tweet_count?: number }[];
+    }>('trends/by/woeid/23424938', {
+      max_trends: 20,
+      'trend.fields': 'trend_name,tweet_count',
+    });
+    return {
+      source: 'location',
+      trends: (res?.data || [])
+        .filter((t) => t.trend_name)
+        .map((t) => ({
+          name: t.trend_name!,
+          ...(typeof t.tweet_count === 'number' ? { volume: String(t.tweet_count) } : {}),
+        })),
+    };
+  }
+
   async analytics(
     id: string,
     accessToken: string,
@@ -740,6 +790,24 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     });
 
     try {
+      // Followers is a stock metric: X exposes only the current count, so it
+      // is one point for today and its history builds up from daily snapshots.
+      // A failed lookup must not cost the post series, so it is isolated.
+      const result: AnalyticsData[] = [];
+      const followers = await client.v2
+        .user(id, { 'user.fields': ['public_metrics'] })
+        .then((u) => u?.data?.public_metrics?.followers_count)
+        .catch((err) => {
+          Logger.warn(`X followers lookup error: ${(err as Error)?.message || err}`);
+          return undefined;
+        });
+      if (followers !== undefined) {
+        result.push({
+          label: 'FOLLOWERS',
+          data: [{ total: String(followers), date: until.format('YYYY-MM-DD') }],
+        });
+      }
+
       const tweets = uniqBy(
         await this.loadAllTweets(
           client,
@@ -751,57 +819,64 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       );
 
       if (tweets.length === 0) {
-        return [];
+        return result;
       }
 
-      const data = await client.v2.tweets(
-        tweets.map((p) => p.id),
-        {
-          'tweet.fields': ['public_metrics'],
+      // The tweets lookup accepts at most 100 ids per request.
+      const looked: TweetV2[] = [];
+      for (let i = 0; i < tweets.length; i += 100) {
+        const page = await client.v2.tweets(
+          tweets.slice(i, i + 100).map((p) => p.id),
+          { 'tweet.fields': ['public_metrics', 'created_at'] }
+        );
+        looked.push(...(page.data ?? []));
+      }
+
+      // Each post's lifetime metrics are attributed to the day it was
+      // published, giving a real daily series. The snapshot job upserts per
+      // (metric, date), so a day's value grows as its posts keep earning.
+      const keys = [
+        'impression_count',
+        'bookmark_count',
+        'like_count',
+        'quote_count',
+        'reply_count',
+        'retweet_count',
+      ] as const;
+      const byDay: Record<string, Record<(typeof keys)[number], number>> = {};
+      const emptyDay = () =>
+        Object.fromEntries(keys.map((k) => [k, 0])) as Record<(typeof keys)[number], number>;
+
+      // Zero-fill days with no posts — but only back to the oldest fetched
+      // post when pagination was capped, since older days may hold posts we
+      // never saw and a 0 there would overwrite a real value.
+      const capped = tweets.length >= this.maxTimelinePageDepth * 100;
+      const oldest = looked.reduce<dayjs.Dayjs | null>((min, t) => {
+        const d = t.created_at ? dayjs(t.created_at) : null;
+        return d && (!min || d.isBefore(min)) ? d : min;
+      }, null);
+      const fillFrom = (capped && oldest ? oldest : since).startOf('day');
+      for (let d = fillFrom; !d.isAfter(until, 'day'); d = d.add(1, 'day')) {
+        byDay[d.format('YYYY-MM-DD')] = emptyDay();
+      }
+
+      for (const tweet of looked) {
+        if (!tweet.created_at || !tweet.public_metrics) continue;
+        const day = dayjs(tweet.created_at).format('YYYY-MM-DD');
+        const bucket = (byDay[day] ??= emptyDay());
+        for (const k of keys) {
+          bucket[k] += +(tweet.public_metrics[k] ?? 0);
         }
-      );
+      }
 
-      const metrics = data.data.reduce(
-        (all, current) => {
-          all.impression_count =
-            (all.impression_count || 0) +
-            +current.public_metrics.impression_count;
-          all.bookmark_count =
-            (all.bookmark_count || 0) + +current.public_metrics.bookmark_count;
-          all.like_count =
-            (all.like_count || 0) + +current.public_metrics.like_count;
-          all.quote_count =
-            (all.quote_count || 0) + +current.public_metrics.quote_count;
-          all.reply_count =
-            (all.reply_count || 0) + +current.public_metrics.reply_count;
-          all.retweet_count =
-            (all.retweet_count || 0) + +current.public_metrics.retweet_count;
-
-          return all;
-        },
-        {
-          impression_count: 0,
-          bookmark_count: 0,
-          like_count: 0,
-          quote_count: 0,
-          reply_count: 0,
-          retweet_count: 0,
-        }
-      );
-
-      return Object.entries(metrics).map(([key, value]) => ({
-        label: key.replace('_count', '').replace('_', ' ').toUpperCase(),
-        data: [
-          {
-            total: String(0),
-            date: since.format('YYYY-MM-DD'),
-          },
-          {
-            total: String(value),
-            date: until.format('YYYY-MM-DD'),
-          },
-        ],
-      }));
+      const days = Object.keys(byDay).sort();
+      for (const k of keys) {
+        result.push({
+          label: k.replace('_count', '').replace('_', ' ').toUpperCase(),
+          data: days.map((date) => ({ total: String(byDay[date][k]), date })),
+        });
+      }
+      return result;
     } catch (err) {
       Logger.warn(`X analytics error: ${(err as Error)?.message || err}`);
     }
