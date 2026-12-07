@@ -763,6 +763,21 @@ export class OrganizationRepository {
     });
   }
 
+  getVideoToolsEnabled(orgId: string) {
+    return this._organization.model.organization.findUnique({
+      where: { id: orgId },
+      select: { videoToolsEnabled: true },
+    });
+  }
+
+  setVideoToolsEnabled(orgId: string, enabled: boolean) {
+    return this._organization.model.organization.update({
+      where: { id: orgId },
+      data: { videoToolsEnabled: enabled },
+      select: { videoToolsEnabled: true },
+    });
+  }
+
   async markSetupCompleted(orgId: string) {
     return this._organization.model.organization.update({
       where: { id: orgId },

@@ -8,6 +8,8 @@ const mockChangeTeamMemberRole = vi.fn();
 const mockDeleteTeamMember = vi.fn();
 const mockGetShortlinkPreference = vi.fn();
 const mockUpdateShortlinkPreference = vi.fn();
+const mockIsVideoToolsEnabled = vi.fn();
+const mockSetVideoToolsEnabled = vi.fn();
 
 vi.mock(
   '@postmill-ai/nestjs-libraries/database/prisma/organizations/organization.service',
@@ -20,6 +22,8 @@ vi.mock(
       deleteTeamMember = mockDeleteTeamMember;
       getShortlinkPreference = mockGetShortlinkPreference;
       updateShortlinkPreference = mockUpdateShortlinkPreference;
+      isVideoToolsEnabled = mockIsVideoToolsEnabled;
+      setVideoToolsEnabled = mockSetVideoToolsEnabled;
     },
   })
 );
@@ -86,6 +90,30 @@ describe('SettingsController', () => {
     expect(permissionOf('getTeam')).toEqual({
       resource: 'settings',
       action: 'read',
+    });
+  });
+
+  describe('video tools opt-in', () => {
+    it('reports whether the org turned the section on', async () => {
+      mockIsVideoToolsEnabled.mockResolvedValue(false);
+      await expect(controller.getVideoTools(org)).resolves.toEqual({ enabled: false });
+      expect(mockIsVideoToolsEnabled).toHaveBeenCalledWith('org-1');
+    });
+
+    it('saves the toggle', async () => {
+      mockSetVideoToolsEnabled.mockResolvedValue({ videoToolsEnabled: true });
+      await expect(controller.updateVideoTools(org, { enabled: true })).resolves.toEqual({
+        enabled: true,
+      });
+      expect(mockSetVideoToolsEnabled).toHaveBeenCalledWith('org-1', true);
+    });
+
+    it('reading needs settings:read, changing needs organization:update', () => {
+      expect(permissionOf('getVideoTools')).toEqual({ resource: 'settings', action: 'read' });
+      expect(permissionOf('updateVideoTools')).toEqual({
+        resource: 'organization',
+        action: 'update',
+      });
     });
   });
 });
