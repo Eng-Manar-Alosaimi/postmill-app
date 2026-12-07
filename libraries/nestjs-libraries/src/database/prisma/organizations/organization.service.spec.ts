@@ -10,10 +10,6 @@ const mockRepo = {
   createTeamUser: vi.fn(),
 };
 
-const mockOrgAiSettingsService = {
-  getActiveProvider: vi.fn(),
-};
-
 const mockRolesService = {
   assertCanAssignRole: vi.fn(),
   countOwners: vi.fn(),
@@ -21,10 +17,6 @@ const mockRolesService = {
 
 vi.mock('./organization.repository', () => ({
   OrganizationRepository: vi.fn(() => mockRepo),
-}));
-
-vi.mock('@postmill-ai/nestjs-libraries/database/prisma/ai-settings/org-ai-settings.service', () => ({
-  OrgAiSettingsService: vi.fn(() => mockOrgAiSettingsService),
 }));
 
 vi.mock('@postmill-ai/nestjs-libraries/database/prisma/notifications/notification.service', () => ({
@@ -52,21 +44,13 @@ describe('OrganizationService', () => {
     service = new OrganizationService(
       mockRepo as any,
       {} as any,
-      mockOrgAiSettingsService as any,
       mockRolesService as any
     );
   });
 
   describe('completeSetup', () => {
-    it('throws BadRequestException when no active LLM provider exists', async () => {
-      mockOrgAiSettingsService.getActiveProvider.mockResolvedValue(null);
-
-      await expect(service.completeSetup('org-1')).rejects.toThrow('active LLM provider is required');
-      expect(mockRepo.markSetupCompleted).not.toHaveBeenCalled();
-    });
-
-    it('marks setup completed when an active LLM provider exists', async () => {
-      mockOrgAiSettingsService.getActiveProvider.mockResolvedValue({ identifier: 'openai' });
+    // AI is optional: setup completes without an AI provider.
+    it('marks setup completed without requiring an AI provider', async () => {
       mockRepo.markSetupCompleted.mockResolvedValue({ id: 'org-1', setupCompletedAt: new Date() });
 
       const result = await service.completeSetup('org-1');
