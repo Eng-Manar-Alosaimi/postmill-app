@@ -4,7 +4,8 @@
 // getBestTimeData — no facade dependency, so no DI cycle. The facade delegates
 // getBestTimeAnalyticsContext/getBestTimeData/getRecommendations here.
 
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
 import { AnalyticsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/analytics/analytics.repository';
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
 import { Organization } from '@prisma/client';
@@ -23,6 +24,15 @@ import {
   ContentInsightPost,
 } from './analytics-aggregation';
 import { AnalyticsOverviewService } from './analytics-overview.service';
+import { buildChannelSummary, ChannelSummaryRules } from './channel-summary';
+
+export type ChannelSummaryAi =
+  | { status: 'ok'; text: string }
+  | { status: 'not_configured' | 'budget_exceeded' | 'failed' };
+
+export interface ChannelSummaryResponse extends ChannelSummaryRules {
+  ai: ChannelSummaryAi;
+}
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -415,5 +425,78 @@ export class AnalyticsInsightsService {
     });
 
     return { narrative };
+  }
+
+  // Single-channel "what happened / what to do" summary (X dashboard). The
+  // rule-based findings are always returned; the AI narrative is added when
+  // the org has a utility-scope provider. Unlike narrate(), a missing provider
+  // or failed generation is not an error — the rules are the fallback. Still
+  // no env-key fallback: no provider ⇒ ai.status 'not_configured'.
+  async getChannelSummary(
+    org: Organization,
+    integrationId: string,
+    from: string,
+    to: string,
+    opts: { tz?: string; lang?: string } = {},
+  ): Promise<ChannelSummaryResponse> {
+    const [integration] = await this.analyticsRepository.getIntegrations(org.id, [integrationId]);
+    if (!integration) {
+      throw new NotFoundException('Channel not found');
+    }
+
+    const [channel, bestTime, top] = await Promise.all([
+      this.overviewService.getChannel(org, integrationId, from, to, true),
+      this.getBestTimeData(org.id, [integrationId], opts.tz),
+      this.overviewService.getPosts(org, from, to, [integrationId], 'impressions', 'desc', 1, 1),
+    ]);
+
+    const topPost = top.posts[0];
+    const rules = buildChannelSummary({
+      kpis: channel.kpis,
+      bestSlots: bestTime.bestSlots,
+      topPost: topPost
+        ? {
+            postId: topPost.postId,
+            content: topPost.content,
+            impressions: (topPost.metrics as Record<string, number>).impressions || 0,
+          }
+        : null,
+    });
+
+    return { ...rules, ai: await this.narrateChannel(org.id, integration.name, from, to, rules, opts) };
+  }
+
+  private async narrateChannel(
+    orgId: string,
+    channelName: string,
+    from: string,
+    to: string,
+    rules: ChannelSummaryRules,
+    opts: { tz?: string; lang?: string },
+  ): Promise<ChannelSummaryAi> {
+    const config = await this.aiModelProvider.resolveConfigForScope('utility', orgId);
+    if (!config) return { status: 'not_configured' };
+
+    const system =
+      'You are a social-media analytics assistant. Given JSON facts about one ' +
+      'account for a period, write a short summary in two plain paragraphs: ' +
+      'first what happened (with the numbers), then what to do next, including ' +
+      'the best posting times when given. Days are 0=Sunday..6=Saturday and ' +
+      'hours are 0-23 in the given timezone. Use only facts from the JSON. No ' +
+      'markdown, no headers.' +
+      (opts.lang ? ` Write in the language with locale code "${opts.lang}".` : '');
+    const prompt = `Account facts JSON:\n${JSON.stringify({
+      channel: channelName,
+      range: { from, to },
+      timezone: opts.tz ?? 'UTC',
+      ...rules,
+    })}`;
+
+    try {
+      const text = await this.aiModelProvider.generateText('utility', prompt, { orgId, system });
+      return text?.trim() ? { status: 'ok', text: text.trim() } : { status: 'failed' };
+    } catch (err) {
+      return { status: err instanceof BudgetExceeded ? 'budget_exceeded' : 'failed' };
+    }
   }
 }

@@ -36,7 +36,7 @@ interface BestTimeLabel {
   fallback: string;
 }
 
-const DAY_LABELS: BestTimeLabel[] = [
+export const DAY_LABELS: BestTimeLabel[] = [
   { key: 'day_short_sun', fallback: 'Sun' },
   { key: 'day_short_mon', fallback: 'Mon' },
   { key: 'day_short_tue', fallback: 'Tue' },
@@ -46,7 +46,7 @@ const DAY_LABELS: BestTimeLabel[] = [
   { key: 'day_short_sat', fallback: 'Sat' },
 ];
 
-const HOUR_LABELS: BestTimeLabel[] = Array.from({ length: 24 }, (_, i) => {
+export const HOUR_LABELS: BestTimeLabel[] = Array.from({ length: 24 }, (_, i) => {
   const fallback =
     i === 0 ? '12a' : i < 12 ? `${i}a` : i === 12 ? '12p' : `${i - 12}p`;
   return { key: `hour_label_${fallback}`, fallback };
@@ -54,7 +54,7 @@ const HOUR_LABELS: BestTimeLabel[] = Array.from({ length: 24 }, (_, i) => {
 
 // The browser IANA timezone — post dates are stored UTC, so bucketing must
 // happen in the viewer's zone or "today's" heatmap is silently UTC-shifted (6.4).
-function browserTimezone(): string {
+export function browserTimezone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {

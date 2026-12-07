@@ -183,6 +183,7 @@ describe('normalizeMetric', () => {
 
   it('resolves x labels correctly', () => {
     expect(normalizeMetric('x', 'IMPRESSION')).toBe('impressions');
+    expect(normalizeMetric('x', 'FOLLOWERS')).toBe('followers');
     expect(normalizeMetric('x', 'BOOKMARK')).toBe('bookmarks');
     expect(normalizeMetric('x', 'LIKE')).toBe('likes');
     expect(normalizeMetric('x', 'QUOTE')).toBe('quotes');

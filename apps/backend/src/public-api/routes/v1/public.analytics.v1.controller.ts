@@ -23,6 +23,7 @@ import {
   AnalyticsDateRangeDto,
   AnalyticsPostsQueryDto,
   AnalyticsExportQueryDto,
+  ChannelSummaryQueryDto,
   UpdateWatchlistDto,
 } from '@postmill-ai/nestjs-libraries/dtos/analytics/analytics.query.dto';
 import {
@@ -348,6 +349,26 @@ export class PublicAnalyticsV1Controller {
     validateWindowCap(query.from, query.to);
 
     return this._analyticsService.narrate(org, query.from, query.to);
+  }
+
+  // Single-channel "what happened / what to do" summary (X dashboard).
+  // Rule-based findings always; an AI narrative when the org has a provider
+  // (generateText enforces the AI budget). POST because it can spend AI budget.
+  @Post('/channel/:integrationId/summary')
+  @RequirePermission('analytics', 'read')
+  async channelSummary(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string,
+    @Query() query: ChannelSummaryQueryDto,
+  ) {
+    validateDateRange(query.from, query.to);
+    validateToGteFrom(query.from, query.to);
+    validateWindowCap(query.from, query.to);
+
+    return this._analyticsService.getChannelSummary(org, integrationId, query.from, query.to, {
+      tz: query.tz,
+      lang: query.lang,
+    });
   }
 
   @Get('/export')
