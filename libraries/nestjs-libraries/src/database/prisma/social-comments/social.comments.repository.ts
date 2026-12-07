@@ -54,6 +54,10 @@ export class SocialCommentsRepository {
       where.priority = filters.priority;
     }
 
+    if (filters.draftStatus) {
+      where.aiDraftStatus = filters.draftStatus;
+    }
+
     if (filters.cursor) {
       if (!dayjs(filters.cursor).isValid()) throw new BadRequestException('Invalid cursor format');
       where.platformCreatedAt = { lt: new Date(filters.cursor) };
@@ -279,6 +283,17 @@ export class SocialCommentsRepository {
     return this._socialComment.model.socialComment.update({
       where: { id: commentId, organizationId },
       data: { status },
+    });
+  }
+
+  setAiDraft(
+    commentId: string,
+    organizationId: string,
+    data: { aiDraft?: string; aiDraftStatus: string },
+  ) {
+    return this._socialComment.model.socialComment.update({
+      where: { id: commentId, organizationId },
+      data: { ...data, aiDraftUpdatedAt: new Date() },
     });
   }
 

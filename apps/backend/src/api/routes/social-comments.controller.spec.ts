@@ -17,6 +17,9 @@ vi.mock(
       getInboxUnreadCount = vi.fn();
       updateCommentStatus = vi.fn();
       assignComment = vi.fn();
+      suggestReplyDraft = vi.fn();
+      approveReplyDraft = vi.fn();
+      rejectReplyDraft = vi.fn();
     },
   })
 );
@@ -250,6 +253,30 @@ describe('SocialCommentsController', () => {
 
       expect(service.getInboxUnreadCount).toHaveBeenCalledWith('org-1');
       expect(result).toEqual({ unreadCount: 3 });
+    });
+  });
+
+  describe('AI reply draft routes', () => {
+    it('POST .../draft delegates to suggestReplyDraft', async () => {
+      (service.suggestReplyDraft as any).mockResolvedValue({ aiDraft: 'hi', aiDraftStatus: 'pending' });
+      const result = await controller.suggestReplyDraft('post-1', 'comment-1', mockOrg);
+      expect(service.suggestReplyDraft).toHaveBeenCalledWith('org-1', 'post-1', 'comment-1');
+      expect(result).toEqual({ aiDraft: 'hi', aiDraftStatus: 'pending' });
+    });
+
+    it('POST .../draft/approve sends the approved text via approveReplyDraft', async () => {
+      (service.approveReplyDraft as any).mockResolvedValue({ platformCommentId: 'r1' });
+      await controller.approveReplyDraft(
+        'post-1', 'comment-1', { message: 'edited' } as any, 'idem-1', mockOrg, mockUser,
+      );
+      expect(service.approveReplyDraft).toHaveBeenCalledWith(
+        'org-1', 'user-1', 'post-1', 'comment-1', 'edited', mockOrg, mockUser, 'idem-1',
+      );
+    });
+
+    it('POST .../draft/reject delegates to rejectReplyDraft', async () => {
+      await controller.rejectReplyDraft('post-1', 'comment-1', mockOrg);
+      expect(service.rejectReplyDraft).toHaveBeenCalledWith('org-1', 'post-1', 'comment-1');
     });
   });
 });

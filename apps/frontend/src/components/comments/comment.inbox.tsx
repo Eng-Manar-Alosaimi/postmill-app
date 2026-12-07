@@ -33,6 +33,7 @@ interface ReplyFilters {
   sentiment?: 'positive' | 'neutral' | 'negative';
   priority?: 'high' | 'medium' | 'low';
   sortBy?: 'priority';
+  draftStatus?: 'pending';
 }
 
 /**
@@ -51,6 +52,7 @@ const filtersFromParams = (params: URLSearchParams): ReplyFilters => {
     unreadOnly: params.get('unreadOnly') === 'true',
     sentiment: (params.get('sentiment') as ReplyFilters['sentiment']) || undefined,
     priority: (params.get('priority') as ReplyFilters['priority']) || undefined,
+    draftStatus: params.get('draftStatus') === 'pending' ? 'pending' : undefined,
   };
 };
 
@@ -90,6 +92,7 @@ export const CommentInbox: FC = () => {
       if (filters.sentiment) params.set('sentiment', filters.sentiment);
       if (filters.priority) params.set('priority', filters.priority);
       if (filters.sortBy) params.set('sortBy', filters.sortBy);
+      if (filters.draftStatus) params.set('draftStatus', filters.draftStatus);
       if (cursor) params.set('cursor', cursor);
       return params.toString();
     },
@@ -291,16 +294,30 @@ export const CommentInbox: FC = () => {
             updateFilters({ priority: priority as ReplyFilters['priority'] })
           }
           actions={
-            <label className="flex items-center gap-[8px] text-[13px] text-newTableText cursor-pointer select-none shrink-0">
-              <input
-                type="checkbox"
-                className="sr-only peer"
-                checked={prioritySort}
-                onChange={(e) => setPrioritySort(e.target.checked)}
-              />
-              <div className="relative w-[36px] h-[20px] shrink-0 bg-newTableBorder rounded-full peer-checked:bg-btnPrimary after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-white after:rounded-full after:h-[16px] after:w-[16px] after:transition-all peer-checked:after:translate-x-full" />
-              {t('comment_inbox.sort_priority_first', 'High priority first')}
-            </label>
+            <>
+              <label className="flex items-center gap-[8px] text-[13px] text-newTableText cursor-pointer select-none shrink-0">
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={prioritySort}
+                  onChange={(e) => setPrioritySort(e.target.checked)}
+                />
+                <div className="relative w-[36px] h-[20px] shrink-0 bg-newTableBorder rounded-full peer-checked:bg-btnPrimary after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-white after:rounded-full after:h-[16px] after:w-[16px] after:transition-all peer-checked:after:translate-x-full" />
+                {t('comment_inbox.sort_priority_first', 'High priority first')}
+              </label>
+              <label className="flex items-center gap-[8px] text-[13px] text-newTableText cursor-pointer select-none shrink-0">
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={filters.draftStatus === 'pending'}
+                  onChange={(e) =>
+                    updateFilters({ draftStatus: e.target.checked ? 'pending' : undefined })
+                  }
+                />
+                <div className="relative w-[36px] h-[20px] shrink-0 bg-newTableBorder rounded-full peer-checked:bg-btnPrimary after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-white after:rounded-full after:h-[16px] after:w-[16px] after:transition-all peer-checked:after:translate-x-full" />
+                {t('comment_inbox.drafts_pending', 'Drafts awaiting approval')}
+              </label>
+            </>
           }
         />
       </div>

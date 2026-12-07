@@ -116,6 +116,59 @@ export class SocialCommentsController {
     );
   }
 
+  @Post('/:id/social-comments/:commentId/draft')
+  @RequirePermission('comments', 'update')
+  @ApiOperation({
+    summary: 'Generate an AI reply draft for a comment',
+    description:
+      'Uses the organization\'s AI provider to draft a reply and stores it as `pending`. Nothing is sent to the platform until the draft is approved.',
+  })
+  async suggestReplyDraft(
+    @Param('id', ParseCuidPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @GetOrgFromRequest() org: Organization,
+  ) {
+    return this._socialCommentsService.suggestReplyDraft(org.id, id, commentId);
+  }
+
+  @Post('/:id/social-comments/:commentId/draft/approve')
+  @RequirePermission('comments', 'create')
+  @ApiOperation({
+    summary: 'Approve and send a pending AI reply draft',
+    description:
+      'Sends `message` (the draft, possibly edited) as a reply through the guarded reply path, then marks the draft `sent` and the comment `handled`.',
+  })
+  async approveReplyDraft(
+    @Param('id', ParseCuidPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Body() body: ReplyCommentDto,
+    @Headers('x-idempotency-key') idempotencyKey: string | undefined,
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+  ) {
+    return this._socialCommentsService.approveReplyDraft(
+      org.id,
+      user.id,
+      id,
+      commentId,
+      body.message,
+      org,
+      user,
+      idempotencyKey,
+    );
+  }
+
+  @Post('/:id/social-comments/:commentId/draft/reject')
+  @RequirePermission('comments', 'update')
+  @ApiOperation({ summary: 'Reject a pending AI reply draft' })
+  async rejectReplyDraft(
+    @Param('id', ParseCuidPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @GetOrgFromRequest() org: Organization,
+  ) {
+    return this._socialCommentsService.rejectReplyDraft(org.id, id, commentId);
+  }
+
   @Post('/:id/social-comments/:commentId/like')
   @RequirePermission('comments', 'update')
   async likeComment(

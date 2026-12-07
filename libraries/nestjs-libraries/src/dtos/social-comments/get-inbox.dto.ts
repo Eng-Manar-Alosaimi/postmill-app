@@ -50,4 +50,8 @@ export class GetInboxDto {
   @IsOptional()
   @IsEnum(['priority'])
   sortBy?: 'priority';
+
+  @IsOptional()
+  @IsEnum(['pending'])
+  draftStatus?: 'pending';
 }

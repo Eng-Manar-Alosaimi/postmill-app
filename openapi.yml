@@ -1822,6 +1822,11 @@ paths:
           in: query
           schema:
             type: string
+        - name: draftStatus
+          required: false
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: ""
@@ -1945,6 +1950,83 @@ paths:
             application/json:
               schema:
                 type: object
+      tags:
+        - SocialComments
+  /posts/{id}/social-comments/{commentId}/draft:
+    post:
+      description: Uses the organization's AI provider to draft a reply and stores it as `pending`. Nothing is sent to the platform until the draft is approved.
+      operationId: SocialCommentsController_suggestReplyDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: commentId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      summary: Generate an AI reply draft for a comment
+      tags:
+        - SocialComments
+  /posts/{id}/social-comments/{commentId}/draft/approve:
+    post:
+      description: Sends `message` (the draft, possibly edited) as a reply through the guarded reply path, then marks the draft `sent` and the comment `handled`.
+      operationId: SocialCommentsController_approveReplyDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: commentId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: x-idempotency-key
+          required: true
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyCommentDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      summary: Approve and send a pending AI reply draft
+      tags:
+        - SocialComments
+  /posts/{id}/social-comments/{commentId}/draft/reject:
+    post:
+      operationId: SocialCommentsController_rejectReplyDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: commentId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      summary: Reject a pending AI reply draft
       tags:
         - SocialComments
   /posts/{id}/social-comments/{commentId}/like:
