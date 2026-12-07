@@ -9,6 +9,7 @@ import {
   PostResponse,
   SocialCommentDTO,
   SocialProvider,
+  SocialTrendsResult,
 } from '@postmill-ai/provider-kernel';
 import { lookup } from 'mime-types';
 import sharp from 'sharp';
@@ -715,6 +716,55 @@ export class XProvider extends SocialAbstract implements SocialProvider {
 
     return allTweets;
   };
+
+  // Trends for the trends agent. Personalized trends need X Premium on the
+  // connected account (user context); when they are unavailable or empty we
+  // fall back to Saudi Arabia's trends (Yahoo WOEID 23424938, app-only auth).
+  async trends(
+    accessToken: string,
+    clientInformation?: ClientInformation
+  ): Promise<SocialTrendsResult> {
+    const appKey = clientInformation?.client_id || '';
+    const appSecret = clientInformation?.client_secret || '';
+
+    try {
+      const client = await this.getClient(accessToken, appKey, appSecret);
+      const res = await client.v2.get<{
+        data?: { trend_name?: string; post_count?: string; category?: string }[];
+      }>('users/personalized_trends', {
+        'personalized_trend.fields': 'trend_name,post_count,category',
+      });
+      const trends = (res?.data || [])
+        .filter((t) => t.trend_name)
+        .map((t) => ({
+          name: t.trend_name!,
+          ...(t.post_count ? { volume: t.post_count } : {}),
+          ...(t.category ? { category: t.category } : {}),
+        }));
+      if (trends.length) {
+        return { source: 'personalized', trends };
+      }
+    } catch {
+      this.logger.warn('X personalized trends unavailable; using location trends');
+    }
+
+    const app = await new TwitterApi({ appKey, appSecret }).appLogin();
+    const res = await app.v2.get<{
+      data?: { trend_name?: string; tweet_count?: number }[];
+    }>('trends/by/woeid/23424938', {
+      max_trends: 20,
+      'trend.fields': 'trend_name,tweet_count',
+    });
+    return {
+      source: 'location',
+      trends: (res?.data || [])
+        .filter((t) => t.trend_name)
+        .map((t) => ({
+          name: t.trend_name!,
+          ...(typeof t.tweet_count === 'number' ? { volume: String(t.tweet_count) } : {}),
+        })),
+    };
+  }
 
   async analytics(
     id: string,

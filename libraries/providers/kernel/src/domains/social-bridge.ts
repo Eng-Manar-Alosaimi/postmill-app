@@ -65,6 +65,7 @@ export class SocialProviderKernelAdapter implements SocialCapability {
   reConnect?: SocialCapability['reConnect'];
   analytics?: SocialCapability['analytics'];
   postAnalytics?: SocialCapability['postAnalytics'];
+  trends?: SocialCapability['trends'];
   changeNickname?: SocialCapability['changeNickname'];
   changeProfilePicture?: SocialCapability['changeProfilePicture'];
   missing?: SocialCapability['missing'];
@@ -93,6 +94,10 @@ export class SocialProviderKernelAdapter implements SocialCapability {
           date,
           this._creds(clientInformation)
         );
+    }
+    if (_provider.trends) {
+      this.trends = (accessToken, clientInformation) =>
+        _provider.trends!(accessToken, this._creds(clientInformation));
     }
     if (_provider.postAnalytics) {
       this.postAnalytics = (

@@ -20,6 +20,7 @@ import { DAY_LABELS, HOUR_LABELS } from '../hooks/useBestTime';
 import { StatTile } from '../kit/stat-tile';
 import { EmptyState, ErrorState, TabSkeleton } from '../kit/states';
 import { LineChart } from '../charts/line.chart';
+import { XTrendsCard } from './x.trends';
 import { SeriesPoint, formatCompactNumber } from '../utils';
 
 const RANGES = [7, 30, 90] as const;
@@ -354,6 +355,8 @@ export const XDashboard: FC = () => {
         error={summary.error}
         onRetry={() => summary.mutate()}
       />
+
+      <XTrendsCard integrationId={integrationId} />
 
       <div className="bg-newBgColorInner border border-newTableBorder rounded-[12px] p-[20px]">
         <h2 className="text-[16px] font-semibold mb-[12px]">{t('x_dash_top_posts', 'Top posts')}</h2>
