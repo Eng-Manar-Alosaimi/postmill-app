@@ -690,6 +690,28 @@ export class MediaJobLifecycleService {
     });
   }
 
+  // Store a file made by a free local tool (e.g. a video cover frame) straight
+  // into the media library. No AIMediaJob row: the tool runs synchronously.
+  async storeToolArtifact(params: {
+    organizationId: string;
+    buffer: Buffer;
+    mime: string;
+    baseName: string;
+    operation: string;
+    folderId?: string | null;
+  }): Promise<StoredArtifact> {
+    return this._writeToTenantStorage({
+      organizationId: params.organizationId,
+      provider: 'video-tools',
+      operation: params.operation,
+      baseName: params.baseName,
+      buffer: params.buffer,
+      mime: params.mime,
+      folderId: params.folderId ?? undefined,
+      metadata: { provider: 'video-tools', mime: params.mime, source: 'video-tools' },
+    });
+  }
+
   async storeArtifact(params: {
     organizationId: string;
     provider: string;

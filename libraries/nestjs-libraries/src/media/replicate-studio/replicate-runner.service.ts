@@ -14,7 +14,7 @@ import { OrgMediaProviderSettingsService } from '@postmill-ai/nestjs-libraries/d
 import { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.service';
 import { estimate } from './replicate-cost';
 import { isWarm, MODEL_ALLOWLIST } from './replicate-catalog.allowlist';
-import { VideoRenderService, SILENCE_CUT_MODEL } from '@postmill-ai/nestjs-libraries/media/design-render/video-render.service';
+import { VideoRenderService } from '@postmill-ai/nestjs-libraries/media/design-render/video-render.service';
 import { renderWorkDir } from '@postmill-ai/nestjs-libraries/media/design-render/render-job-spec';
 import * as fs from 'fs';
 import { presentMediaMetadata } from '@postmill-ai/nestjs-libraries/media/video-artifact';
@@ -648,46 +648,5 @@ export class ReplicateRunnerService {
       params.transitions,
       params.folderId,
     );
-  }
-
-  /**
-   * Opt-in video tools: remove the pauses from one media-library video. Same
-   * host-side resolve + queued local ffmpeg run as the clip merge.
-   */
-  async runSilenceCut(
-    orgId: string,
-    userId: string,
-    params: { fileId: string; folderId?: string | null },
-  ): Promise<{ jobId: string }> {
-    const job = await this._lifecycle.createPendingJob({
-      organizationId: orgId,
-      userId,
-      provider: 'replicate',
-      operation: 'video',
-      model: SILENCE_CUT_MODEL,
-      folderId: params.folderId,
-      creditType: undefined,
-      costUsd: 0,
-    });
-
-    const workDir = renderWorkDir(job.id);
-    await fs.promises.mkdir(workDir, { recursive: true });
-    const { resolveClipsToFiles } = await import('./video-merge');
-
-    try {
-      await resolveClipsToFiles(
-        [{ fileId: params.fileId }],
-        orgId,
-        this._storage,
-        (fileId) => this._resolveFileId(fileId, orgId),
-        workDir,
-      );
-    } catch (err) {
-      await this._lifecycle.failJob(job, (err as Error).message);
-      await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {});
-      throw err;
-    }
-
-    return this._videoRender.enqueueSilenceCut(orgId, job, params.folderId);
   }
 }

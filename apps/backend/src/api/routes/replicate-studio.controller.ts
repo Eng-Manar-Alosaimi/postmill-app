@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ForbiddenException,
   Post,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -18,8 +17,7 @@ import { ReplicateRunnerService } from '@postmill-ai/nestjs-libraries/media/repl
 import { ReplicateCatalogService } from '@postmill-ai/nestjs-libraries/media/replicate-studio/replicate-catalog.service';
 import { ReplicateEnhanceService } from '@postmill-ai/nestjs-libraries/media/replicate-studio/replicate-enhance.service';
 import { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.service';
-import { EstimateDto, RunSyncDto, RunAsyncDto, SaveUrlDto, MergeDto, EnhancePromptDto, SilenceCutDto } from '@postmill-ai/nestjs-libraries/dtos/replicate';
-import { OrganizationService } from '@postmill-ai/nestjs-libraries/database/prisma/organizations/organization.service';
+import { EstimateDto, RunSyncDto, RunAsyncDto, SaveUrlDto, MergeDto, EnhancePromptDto } from '@postmill-ai/nestjs-libraries/dtos/replicate';
 import { estimate } from '@postmill-ai/nestjs-libraries/media/replicate-studio/replicate-cost';
 
 @ApiTags('Replicate Studio')
@@ -30,7 +28,6 @@ export class ReplicateStudioController {
     private readonly _catalog: ReplicateCatalogService,
     private readonly _enhance: ReplicateEnhanceService,
     private readonly _fileService: FileService,
-    private readonly _organizationService: OrganizationService,
   ) {}
 
   @Get('/status')
@@ -188,28 +185,6 @@ export class ReplicateStudioController {
     return this._runner.runMerge(org.id, user.id, {
       clips: body.clips,
       transitions: body.transitions,
-      folderId: body.folderId,
-    });
-  }
-
-  // Opt-in video tools: only orgs that turned the section on in Settings.
-  @Post('/silence-cut')
-  @CheckPolicies(
-    [AuthorizationActions.Create, Sections.MEDIA],
-    [AuthorizationActions.Create, Sections.VIDEO_EXPORTS]
-  )
-  @RequirePermission('media', 'create')
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
-  async silenceCut(
-    @Body() body: SilenceCutDto,
-    @GetOrgFromRequest() org: Organization,
-    @GetUserFromRequest() user: User,
-  ) {
-    if (!(await this._organizationService.isVideoToolsEnabled(org.id))) {
-      throw new ForbiddenException('Video tools are turned off for this workspace');
-    }
-    return this._runner.runSilenceCut(org.id, user.id, {
-      fileId: body.fileId,
       folderId: body.folderId,
     });
   }
