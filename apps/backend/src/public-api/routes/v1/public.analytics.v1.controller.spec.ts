@@ -38,6 +38,7 @@ vi.mock('@postmill-ai/nestjs-libraries/analytics/analytics.service', () => ({
     getContentInsights = vi.fn();
     narrate = vi.fn();
     getChannelSummary = vi.fn();
+    getOrgSummary = vi.fn();
     getFollowerSeries = vi.fn();
     listAlertRules = vi.fn();
     createAlertRule = vi.fn();
@@ -516,6 +517,22 @@ describe('PublicAnalyticsV1Controller', () => {
     });
   });
 
+  describe('all-accounts summary (overview)', () => {
+    it('delegates with the range, channel filter, tz and lang', async () => {
+      (service.getOrgSummary as any).mockResolvedValue({ findings: [], actions: [], ai: { status: 'not_configured' } });
+      await controller.orgSummary(mockOrg, { ...dq(), integrations: 'a,b', tz: 'Asia/Riyadh', lang: 'ar' } as any);
+      expect(service.getOrgSummary).toHaveBeenCalledWith(mockOrg, '2024-01-01', '2024-01-07', ['a', 'b'], {
+        tz: 'Asia/Riyadh',
+        lang: 'ar',
+      });
+    });
+
+    it('validates the date range', async () => {
+      await expect(controller.orgSummary(mockOrg, dq({ from: '' }) as any)).rejects.toThrow(BadRequestException);
+      expect(service.getOrgSummary).not.toHaveBeenCalled();
+    });
+  });
+
   describe('X trends agent', () => {
     it('xTrends delegates with the org and channel', async () => {
       xTrendsService.getTrends.mockResolvedValue({ source: 'location', trends: [], fetchedAt: 'now' });
@@ -710,6 +727,11 @@ describe('AuthZ decorator metadata (R2.1 / R2.2)', () => {
 
   // Same posture as narrate: a POST that may spend AI budget, readable by
   // anyone with analytics:read.
+  it('orgSummary requires analytics:read and has no CheckPolicies gate', () => {
+    expect(checkPolicies('orgSummary')).toBeUndefined();
+    expect(requirePerm('orgSummary')).toEqual({ resource: 'analytics', action: 'read' });
+  });
+
   it('channelSummary requires analytics:read and has no CheckPolicies gate', () => {
     expect(checkPolicies('channelSummary')).toBeUndefined();
     expect(requirePerm('channelSummary')).toEqual({ resource: 'analytics', action: 'read' });

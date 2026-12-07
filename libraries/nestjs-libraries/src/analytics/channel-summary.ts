@@ -22,25 +22,40 @@ export const ENGAGEMENT_METRICS = [
 ];
 
 const REACH_DROP_PCT = -10;
+// A channel counts as a mover only on a real change, not noise.
+const CHANNEL_MOVE_PCT = 10;
+// Compared per channel, in order: the first one a channel reports with a
+// previous period wins.
+const CHANNEL_MOVE_METRICS = ['impressions', 'views', 'followers'];
 const EXCERPT_MAX = 120;
 
 export interface ChannelSummaryInput {
   kpis: Pick<KpiItem, 'metric' | 'total' | 'previousTotal' | 'percentageChange'>[];
   bestSlots: { day: number; hour: number; confidence?: string }[];
   topPost: { postId: string; content: string; impressions: number } | null;
+  // Org-wide summary only: each channel's KPIs, to name the best and worst mover.
+  channels?: { name: string; identifier: string; kpis: Pick<KpiItem, 'metric' | 'percentageChange'>[] }[];
 }
 
 export type ChannelFinding =
   | { type: 'metric_change'; metric: string; total: number; percentageChange: number | null }
   | { type: 'top_post'; postId: string; excerpt: string; impressions: number }
   | { type: 'best_time'; day: number; hour: number; confidence: string }
+  | {
+      type: 'channel_up' | 'channel_down';
+      name: string;
+      identifier: string;
+      metric: string;
+      percentageChange: number;
+    }
   | { type: 'no_data' };
 
 export type ChannelAction =
   | { type: 'post_at_best_time'; day: number; hour: number }
   | { type: 'collect_more_posts' }
   | { type: 'repeat_top_post'; postId: string }
-  | { type: 'recover_reach' };
+  | { type: 'recover_reach' }
+  | { type: 'check_channel'; name: string };
 
 export interface ChannelEngagement {
   total: number;
@@ -96,6 +111,17 @@ export function buildChannelSummary(input: ChannelSummaryInput): ChannelSummaryR
     });
   }
 
+  const movers = channelMovers(input.channels ?? []);
+  const up = movers[0];
+  const down = movers[movers.length - 1];
+  if (up && up.percentageChange >= CHANNEL_MOVE_PCT) {
+    findings.push({ type: 'channel_up', ...up });
+  }
+  if (down && down !== up && down.percentageChange <= -CHANNEL_MOVE_PCT) {
+    findings.push({ type: 'channel_down', ...down });
+    actions.push({ type: 'check_channel', name: down.name });
+  }
+
   if (input.topPost && input.topPost.impressions > 0) {
     const content = input.topPost.content.trim();
     findings.push({
@@ -131,4 +157,19 @@ export function buildChannelSummary(input: ChannelSummaryInput): ChannelSummaryR
   }
 
   return { findings, actions, engagement };
+}
+
+// Each channel's change on its first comparable metric, best first.
+function channelMovers(channels: NonNullable<ChannelSummaryInput['channels']>) {
+  const moves: { name: string; identifier: string; metric: string; percentageChange: number }[] = [];
+  for (const c of channels) {
+    for (const metric of CHANNEL_MOVE_METRICS) {
+      const k = c.kpis.find((x) => x.metric === metric);
+      if (k && k.percentageChange !== null) {
+        moves.push({ name: c.name, identifier: c.identifier, metric, percentageChange: round1(k.percentageChange)! });
+        break;
+      }
+    }
+  }
+  return moves.sort((a, b) => b.percentageChange - a.percentageChange);
 }

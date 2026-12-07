@@ -18,6 +18,8 @@ import { DerivedMetricTiles } from '../kit/derived-metrics';
 import { useModals } from '@postmill-ai/frontend/components/layout/new-modal';
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import { NarrateModal } from './narrate.modal';
+import { useOrgSummary } from '../hooks/useChannelSummary';
+import { SummaryCard } from '../kit/summary.card';
 
 interface OverviewTabProps {
   data?: OverviewResponse;
@@ -69,6 +71,11 @@ export const OverviewTab: FC<OverviewTabProps> = ({
       children: <NarrateModal from={from} to={to} />,
     });
   };
+
+  // All-accounts summary. Hidden under a campaign filter: it describes
+  // channels, while campaign scope counts only the campaign's posts.
+  const showSummary = !campaigns?.length;
+  const summary = useOrgSummary({ from, to, integrations, enabled: showSummary });
 
   const { data: metricDrillData } = useMetricDrill({
     metric: selectedMetric || '',
@@ -189,6 +196,16 @@ export const OverviewTab: FC<OverviewTabProps> = ({
             {t('analytics_explain_period', 'Explain this period')}
           </button>
         </div>
+      )}
+
+      {showSummary && (
+        <SummaryCard
+          title={t('summary_all_accounts_title', 'Summary of your accounts')}
+          data={summary.data}
+          loading={summary.isLoading}
+          error={summary.error}
+          onRetry={() => summary.mutate()}
+        />
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[12px] mobile:gap-[8px]">

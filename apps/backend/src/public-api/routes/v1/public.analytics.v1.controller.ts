@@ -357,6 +357,28 @@ export class PublicAnalyticsV1Controller {
     return this._analyticsService.narrate(org, query.from, query.to);
   }
 
+  // All-accounts "what happened / what to do" summary (overview tab). Same
+  // rules and AI fallback as the channel summary; POST because it can spend
+  // AI budget.
+  @Post('/summary')
+  @RequirePermission('analytics', 'read')
+  async orgSummary(
+    @GetOrgFromRequest() org: Organization,
+    @Query() query: ChannelSummaryQueryDto,
+  ) {
+    validateDateRange(query.from, query.to);
+    validateToGteFrom(query.from, query.to);
+    validateWindowCap(query.from, query.to);
+
+    return this._analyticsService.getOrgSummary(
+      org,
+      query.from,
+      query.to,
+      parseIntegrations(query.integrations),
+      { tz: query.tz, lang: query.lang },
+    );
+  }
+
   // Single-channel "what happened / what to do" summary (X dashboard).
   // Rule-based findings always; an AI narrative when the org has a provider
   // (generateText enforces the AI budget). POST because it can spend AI budget.

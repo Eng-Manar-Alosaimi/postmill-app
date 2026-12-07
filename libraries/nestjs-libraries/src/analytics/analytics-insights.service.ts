@@ -466,9 +466,43 @@ export class AnalyticsInsightsService {
     return { ...rules, ai: await this.narrateChannel(org.id, integration.name, from, to, rules, opts) };
   }
 
+  // Org-wide "what happened / what to do" summary across every connected
+  // account (or the given subset): the same rules as one channel, plus the
+  // best and worst moving channel. Same AI fallback rules as getChannelSummary.
+  async getOrgSummary(
+    org: Organization,
+    from: string,
+    to: string,
+    integrationIds: string[],
+    opts: { tz?: string; lang?: string } = {},
+  ): Promise<ChannelSummaryResponse> {
+    const [overview, bestTime, top] = await Promise.all([
+      this.overviewService.getOverview(org, from, to, integrationIds, true),
+      this.getBestTimeData(org.id, integrationIds, opts.tz),
+      this.overviewService.getPosts(org, from, to, integrationIds, 'impressions', 'desc', 1, 1),
+    ]);
+
+    const topPost = top.posts[0];
+    const rules = buildChannelSummary({
+      kpis: overview.kpis,
+      bestSlots: bestTime.bestSlots,
+      topPost: topPost
+        ? {
+            postId: topPost.postId,
+            content: topPost.content,
+            impressions: (topPost.metrics as Record<string, number>).impressions || 0,
+          }
+        : null,
+      channels: overview.byChannel,
+    });
+
+    return { ...rules, ai: await this.narrateChannel(org.id, null, from, to, rules, opts) };
+  }
+
   private async narrateChannel(
     orgId: string,
-    channelName: string,
+    // null = all of the org's accounts together.
+    channelName: string | null,
     from: string,
     to: string,
     rules: ChannelSummaryRules,
@@ -478,15 +512,16 @@ export class AnalyticsInsightsService {
     if (!config) return { status: 'not_configured' };
 
     const system =
-      'You are a social-media analytics assistant. Given JSON facts about one ' +
-      'account for a period, write a short summary in two plain paragraphs: ' +
+      'You are a social-media analytics assistant. Given JSON facts about ' +
+      (channelName === null ? "all of a person's social accounts together" : 'one account') +
+      ' for a period, write a short summary in two plain paragraphs: ' +
       'first what happened (with the numbers), then what to do next, including ' +
       'the best posting times when given. Days are 0=Sunday..6=Saturday and ' +
       'hours are 0-23 in the given timezone. Use only facts from the JSON. No ' +
       'markdown, no headers.' +
       (opts.lang ? ` Write in the language with locale code "${opts.lang}".` : '');
     const prompt = `Account facts JSON:\n${JSON.stringify({
-      channel: channelName,
+      channel: channelName ?? 'all accounts',
       range: { from, to },
       timezone: opts.tz ?? 'UTC',
       ...rules,

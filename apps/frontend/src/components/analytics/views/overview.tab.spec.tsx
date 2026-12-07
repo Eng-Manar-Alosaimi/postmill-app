@@ -31,6 +31,11 @@ vi.mock('../hooks/useAnomalies', () => ({
   }),
 }));
 
+const mockUseOrgSummary = vi.fn().mockReturnValue({ data: undefined, isLoading: true, mutate: vi.fn() });
+vi.mock('../hooks/useChannelSummary', () => ({
+  useOrgSummary: (...args: any[]) => mockUseOrgSummary(...args),
+}));
+
 vi.mock('chart.js/auto', () => ({
   default: class {
     destroy() {}
@@ -252,5 +257,35 @@ describe('OverviewTab', () => {
     expect(dialogs).toHaveLength(1);
     // The one open drawer is the day panel (aria-label = the day's metric).
     expect(dialogs[0].getAttribute('aria-label')).toBe('impressions');
+  });
+
+  it('shows the all-accounts summary for the active channels', () => {
+    const loading = mockUseOrgSummary.getMockImplementation();
+    mockUseOrgSummary.mockReturnValue({
+      data: {
+        findings: [
+          { type: 'channel_down', name: 'My page', identifier: 'linkedin', metric: 'impressions', percentageChange: -25 },
+        ],
+        actions: [{ type: 'check_channel', name: 'My page' }],
+        engagement: { total: 0, previousTotal: null, percentageChange: null, rate: null },
+        ai: { status: 'not_configured' },
+      },
+      isLoading: false,
+      mutate: vi.fn(),
+    });
+    render(<OverviewTab {...baseProps} data={sampleData} loading={false} />);
+    expect(mockUseOrgSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ integrations: ['i1', 'i2'], enabled: true })
+    );
+    expect(screen.getByText('Summary of your accounts')).toBeTruthy();
+    expect(screen.getByText('My page dropped the most: Impressions -25%')).toBeTruthy();
+    expect(screen.getByText('Look at what changed on My page and post there more regularly.')).toBeTruthy();
+    mockUseOrgSummary.mockImplementation(loading!);
+  });
+
+  it('hides the summary under a campaign filter', () => {
+    render(<OverviewTab {...baseProps} campaigns={['c1']} data={sampleData} loading={false} />);
+    expect(mockUseOrgSummary).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
+    expect(screen.queryByText('Summary of your accounts')).toBeNull();
   });
 });

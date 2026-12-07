@@ -102,4 +102,34 @@ describe('buildChannelSummary', () => {
     const top = findings.find((f) => f.type === 'top_post') as { excerpt: string };
     expect(top.excerpt.length).toBeLessThanOrEqual(121);
   });
+
+  it('names the best and worst channel across accounts', () => {
+    const { findings, actions } = buildChannelSummary({
+      ...base,
+      channels: [
+        { name: 'My X', identifier: 'x', kpis: [{ metric: 'impressions', percentageChange: 40 }] },
+        { name: 'My server', identifier: 'discord', kpis: [{ metric: 'followers', percentageChange: 2 }] },
+        { name: 'My page', identifier: 'linkedin', kpis: [{ metric: 'impressions', percentageChange: -25.04 }] },
+      ],
+    });
+    expect(findings).toContainEqual({
+      type: 'channel_up', name: 'My X', identifier: 'x', metric: 'impressions', percentageChange: 40,
+    });
+    expect(findings).toContainEqual({
+      type: 'channel_down', name: 'My page', identifier: 'linkedin', metric: 'impressions', percentageChange: -25,
+    });
+    expect(actions).toContainEqual({ type: 'check_channel', name: 'My page' });
+  });
+
+  it('ignores small channel changes and channels without a previous period', () => {
+    const { findings, actions } = buildChannelSummary({
+      ...base,
+      channels: [
+        { name: 'A', identifier: 'x', kpis: [{ metric: 'impressions', percentageChange: 5 }] },
+        { name: 'B', identifier: 'x', kpis: [{ metric: 'impressions', percentageChange: null }] },
+      ],
+    });
+    expect(findings.some((f) => f.type === 'channel_up' || f.type === 'channel_down')).toBe(false);
+    expect(actions.some((a) => a.type === 'check_channel')).toBe(false);
+  });
 });
