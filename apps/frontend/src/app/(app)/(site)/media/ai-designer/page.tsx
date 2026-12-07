@@ -15,6 +15,7 @@ import { useAiDesignerSession } from '@postmill-ai/frontend/components/media-too
 import { AiDesignerSessionsDrawer } from '@postmill-ai/frontend/components/media-tools/ai-designer/sessions-drawer';
 import { aiDesignerStartSafetyTimeoutMs } from '@postmill-ai/frontend/components/media-tools/ai-designer/ai-designer-attachments';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
+import i18next from 'i18next';
 import {
   useAiDesignerSocket,
   type AiDesignerServerMessage,
@@ -98,7 +99,7 @@ function AiDesignerPageInner() {
         startingRef.current = false;
         setStarting(false);
         if (err.code === 'duplicate_nonce') {
-          toaster.show('Your previous start is still being processed. Please wait a moment.', 'warning');
+          toaster.show(i18next.t('ai_designer_start_pending', 'Your previous start is still being processed. Please wait a moment.'), 'warning');
           return;
         }
         toaster.show(err.message || 'AI Designer error', 'warning');

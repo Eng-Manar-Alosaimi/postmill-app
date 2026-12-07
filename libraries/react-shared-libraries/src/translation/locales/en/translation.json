@@ -4661,7 +4661,6 @@
   "setup_step_shortlinks": "Shortlinks",
   "setup_step_vpn": "VPN",
   "setup_llm_title": "Connect an LLM provider",
-  "setup_llm_subtitle": "Postmill uses AI to help you write posts, replies and media descriptions. To turn it on you need an API key — think of it as a password that lets Postmill use the AI provider on your behalf; you get it from the provider's website and we store it encrypted. This step is required, but you can change or remove the provider anytime in Settings.",
   "setup_help_guide": "Need help? Read the setup guide",
   "setup_help_support": "Contact support",
   "setup_complete_failed": "Could not complete setup. Please try again — if it keeps failing, contact support@postmill.ai.",
@@ -5527,5 +5526,13 @@
   "summary_metric_views": "Views",
   "summary_channel_up": "{{name}} grew the most: {{metric}} {{change}}",
   "summary_channel_down": "{{name}} dropped the most: {{metric}} {{change}}",
-  "summary_action_check_channel": "Look at what changed on {{name}} and post there more regularly."
+  "summary_action_check_channel": "Look at what changed on {{name}} and post there more regularly.",
+  "setup_llm_subtitle_optional": "Postmill uses AI to help you write posts, replies and media descriptions. To turn it on you need an API key — think of it as a password that lets Postmill use the AI provider on your behalf; you get it from the provider's website and we store it encrypted. This step is optional: skip it now and set it up later in Settings, only if you want the AI features.",
+  "manage_update_post_details_only": "Just update the post details",
+  "manage_republish_post": "Republish the post",
+  "remove_filter": "Remove filter",
+  "brand_color": "Brand color",
+  "brand_color_hex": "Hex color value",
+  "linkedin_profile_load_failed": "Failed to load profile",
+  "ai_designer_start_pending": "Your previous start is still being processed. Please wait a moment."
 }
