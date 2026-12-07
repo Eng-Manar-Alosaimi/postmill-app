@@ -37,6 +37,21 @@ export interface SocialAnalyticsData {
   percentageChange?: number;
 }
 
+// A topic trending on the platform, for the trends agent (X dashboard).
+// `volume` is the platform's own display string (e.g. "12K posts") or a count.
+export interface SocialTrend {
+  name: string;
+  volume?: string;
+  category?: string;
+}
+
+// `personalized` = tailored to the connected account; `location` = a fixed
+// region's trends (the fallback when personalized trends are unavailable).
+export interface SocialTrendsResult {
+  source: 'personalized' | 'location';
+  trends: SocialTrend[];
+}
+
 export interface SocialMediaContent {
   type: 'image' | 'video';
   path: string;
@@ -116,6 +131,7 @@ export interface SocialAuthenticator {
   changeNickname?(id: string, accessToken: string, name: string): Promise<{ name: string }>;
   changeProfilePicture?(id: string, accessToken: string, url: string): Promise<{ url: string }>;
   missing?(id: string, accessToken: string): Promise<{ id: string; url: string }[]>;
+  trends?(accessToken: string, clientInformation?: SocialClientInformation): Promise<SocialTrendsResult>;
 }
 
 export interface SocialMediaIntegration {

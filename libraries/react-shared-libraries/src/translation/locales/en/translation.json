@@ -5470,5 +5470,16 @@
   "x_action_best_time": "Schedule your next posts around {{slot}}, your strongest time slot.",
   "x_action_collect_posts": "Post at a few different times this week so Postmill can learn your best posting times.",
   "x_action_repeat_top_post": "Do more of what worked in your top post: the same topic or format.",
-  "x_action_recover_reach": "Impressions dropped. Post more consistently and reply to comments to win back reach."
+  "x_action_recover_reach": "Impressions dropped. Post more consistently and reply to comments to win back reach.",
+  "x_trends_title": "Trending now",
+  "x_trends_source_personalized": "Trends picked for your account",
+  "x_trends_source_location": "Trends in Saudi Arabia",
+  "x_trends_updated": "Updated {{time}}",
+  "x_trends_error": "Could not load trends from X.",
+  "x_trends_empty": "X returned no trends right now.",
+  "x_trends_hint": "Pick a trend and the AI will suggest tweets about it.",
+  "x_trends_suggestions_for": "Suggested tweets about {{trend}}",
+  "x_trends_suggest_error": "Could not write suggestions. Check that AI is set up in Settings, then try again.",
+  "x_trends_use_tweet": "Use this tweet",
+  "x_trends_approval_note": "Nothing is posted automatically. The tweet opens in the editor, where you can change it and schedule it."
 }

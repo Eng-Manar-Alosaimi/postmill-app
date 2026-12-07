@@ -41,6 +41,18 @@ export class ChannelSummaryQueryDto extends AnalyticsDateRangeDto {
   lang?: string;
 }
 
+// X trends agent: tweet suggestions for one trend. Both fields reach the AI
+// prompt; the trend is bounded and fenced as untrusted text in the prompt.
+export class XTrendSuggestionsDto {
+  @IsString()
+  @Length(1, 200)
+  trend!: string;
+
+  @IsOptional()
+  @Matches(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/, { message: 'lang must be a locale code' })
+  lang?: string;
+}
+
 export class AnalyticsPostsQueryDto extends AnalyticsDateRangeDto {
   @IsOptional()
   @IsString()

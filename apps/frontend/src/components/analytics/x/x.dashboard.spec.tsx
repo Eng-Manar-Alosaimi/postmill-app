@@ -21,6 +21,10 @@ vi.mock('../hooks/useChannelSummary', () => ({
 vi.mock('../hooks/usePosts', () => ({
   usePosts: (p: unknown) => posts(p),
 }));
+// The trends card has its own spec.
+vi.mock('./x.trends', () => ({
+  XTrendsCard: ({ integrationId }: { integrationId: string }) => <div data-testid="x-trends">{integrationId}</div>,
+}));
 // Chart.js needs a real canvas; the chart itself is covered by its own spec.
 vi.mock('../charts/line.chart', () => ({
   LineChart: () => <div data-testid="line-chart" />,
@@ -69,6 +73,7 @@ describe('XDashboard', () => {
     expect(posts).toHaveBeenCalledWith(
       expect.objectContaining({ integrations: ['x1'], sort: 'impressions', dir: 'desc' })
     );
+    expect(screen.getByTestId('x-trends').textContent).toBe('x1');
   });
 
   it('shows the rule-based summary and best times when AI is not configured', () => {

@@ -276,3 +276,71 @@ describe('XProvider analytics series', () => {
     expect(impressions['2026-12-02']).toBeUndefined();
   });
 });
+
+describe('XProvider trends', () => {
+  const MockedTwitterApi = vi.mocked(TwitterApi);
+  const creds = { client_id: 'k', client_secret: 's', instanceUrl: '' };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  function mockClients(userGet: any, appGet?: any) {
+    const appClient = { v2: { get: appGet ?? vi.fn() } };
+    const userClient = {
+      v2: { get: userGet },
+      appLogin: vi.fn().mockResolvedValue(appClient),
+    };
+    MockedTwitterApi.mockImplementation(function () {
+      return userClient as any;
+    });
+    return { userClient, appClient };
+  }
+
+  it('returns personalized trends when the account has them', async () => {
+    const userGet = vi.fn().mockResolvedValue({
+      data: [
+        { trend_name: '#Riyadh', post_count: '12K posts', category: 'Trending' },
+        { trend_name: '' },
+      ],
+    });
+    const { userClient } = mockClients(userGet);
+
+    const result = await new XProvider().trends('tok:sec', creds);
+
+    expect(userGet).toHaveBeenCalledWith('users/personalized_trends', {
+      'personalized_trend.fields': 'trend_name,post_count,category',
+    });
+    expect(userClient.appLogin).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      source: 'personalized',
+      trends: [{ name: '#Riyadh', volume: '12K posts', category: 'Trending' }],
+    });
+  });
+
+  it('falls back to Saudi location trends when personalized trends fail', async () => {
+    const appGet = vi.fn().mockResolvedValue({
+      data: [{ trend_name: 'الهلال', tweet_count: 5400 }, { trend_name: 'جدة' }],
+    });
+    mockClients(vi.fn().mockRejectedValue(new Error('403 premium required')), appGet);
+
+    const result = await new XProvider().trends('tok:sec', creds);
+
+    expect(appGet).toHaveBeenCalledWith('trends/by/woeid/23424938', {
+      max_trends: 20,
+      'trend.fields': 'trend_name,tweet_count',
+    });
+    expect(result).toEqual({
+      source: 'location',
+      trends: [{ name: 'الهلال', volume: '5400' }, { name: 'جدة' }],
+    });
+  });
+
+  it('falls back when personalized trends come back empty', async () => {
+    const appGet = vi.fn().mockResolvedValue({ data: [] });
+    mockClients(vi.fn().mockResolvedValue({ data: [] }), appGet);
+
+    const result = await new XProvider().trends('tok:sec', creds);
+
+    expect(appGet).toHaveBeenCalled();
+    expect(result).toEqual({ source: 'location', trends: [] });
+  });
+});
