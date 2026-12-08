@@ -38,6 +38,16 @@ import { BrandMemorySearchTool } from '@postmill-ai/nestjs-libraries/chat/tools/
 import { BrandProfileTool } from '@postmill-ai/nestjs-libraries/chat/tools/brand.profile.tool';
 import { BrandMemoryReindexTool } from '@postmill-ai/nestjs-libraries/chat/tools/brand.memory.reindex.tool';
 
+// Fork tools: the platform's own AI features, exposed to the one assistant
+import { XTrendsTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.trends.tool';
+import { XTweetIdeasTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.tweet.ideas.tool';
+import { PerformanceSummaryTool } from '@postmill-ai/nestjs-libraries/chat/tools/performance.summary.tool';
+import { DiscordTopMembersTool } from '@postmill-ai/nestjs-libraries/chat/tools/discord.top.members.tool';
+import { CommentReplyDraftTool } from '@postmill-ai/nestjs-libraries/chat/tools/comments.reply.draft.tool';
+import { VideoHighlightsTool } from '@postmill-ai/nestjs-libraries/chat/tools/video.highlights.tool';
+import { VideoShortClipsTool } from '@postmill-ai/nestjs-libraries/chat/tools/video.short.clips.tool';
+import { VideoEditTool } from '@postmill-ai/nestjs-libraries/chat/tools/video.edit.tool';
+
 export const toolList = [
   // Existing tools
   IntegrationListTool,
@@ -93,4 +103,14 @@ export const toolList = [
   // Phase 1: files & stock
   FilesSearchTool,
   StockSearchTool,
+
+  // Fork: X trends and summaries and Discord and reply drafts and video tools
+  XTrendsTool,
+  XTweetIdeasTool,
+  PerformanceSummaryTool,
+  DiscordTopMembersTool,
+  CommentReplyDraftTool,
+  VideoHighlightsTool,
+  VideoShortClipsTool,
+  VideoEditTool,
 ];

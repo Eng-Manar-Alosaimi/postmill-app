@@ -78,6 +78,13 @@ const SUMMARIZERS: Record<string, Summarizer> = {
   campaignTag: (a) =>
     `${a?.action === 'untag' ? 'Untag' : 'Tag'} ${a?.entityType ?? 'item'} ${a?.entityId ?? '?'} ` +
     `${a?.action === 'untag' ? 'from' : 'to'} campaign ${a?.campaignId ?? '?'}`,
+  commentReplyDraft: (a) =>
+    `Write an AI reply draft for comment ${a?.commentId ?? '?'} on post ${a?.postId ?? '?'} (saved to the inbox for approval, not sent; uses AI credits)`,
+  videoHighlights: (a) => `Find short-clip moments in video ${a?.fileId ?? '?'} (uses AI credits)`,
+  videoShortClips: (a) =>
+    `Cut ${Array.isArray(a?.clips) ? a.clips.length : '?'} short clip(s) from video ${a?.fileId ?? '?'} (one video export each)`,
+  videoEdit: (a) =>
+    `${a?.operation === 'platformVersions' ? `Make ${(a?.presetIds ?? []).join(', ') || '?'} versions of` : a?.operation === 'audioCleanup' ? 'Clean the audio of' : 'Cut the silences from'} video ${a?.fileId ?? '?'}`,
   brandMemoryReindex: () => 'Rebuild the brand memory index (re-embeds all brand content)',
   runGenerator: (a) =>
     `Run the research generator (${a?.format ?? 'post'}, ${a?.tone ?? 'default tone'}${a?.isPicture ? ', with pictures' : ''}) for: ${quote(a?.research)} (uses AI credits)`,

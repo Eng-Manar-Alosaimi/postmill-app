@@ -7,11 +7,12 @@ import { MediaAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/med
 import { AnalyticsAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/analytics.agent';
 import { OpsAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/ops.agent';
 import { ContentPipelineModule } from '@postmill-ai/nestjs-libraries/chat/content-pipeline/content-pipeline.module';
+import { VideoToolsModule } from '@postmill-ai/nestjs-libraries/media/video-tools/video-tools.module';
 import { CommsConfirmationGate } from '@postmill-ai/nestjs-libraries/chat/tools/comms-confirmation.gate';
 
 @Global()
 @Module({
-  imports: [ContentPipelineModule],
+  imports: [ContentPipelineModule, VideoToolsModule],
   providers: [
     MastraService,
     LoadToolsService,

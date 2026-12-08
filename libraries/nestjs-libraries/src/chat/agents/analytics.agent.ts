@@ -11,6 +11,9 @@ export const ANALYTICS_TOOL_NAMES = [
   'recommendations',
   'analyticsPost',
   'watchlist',
+  'performanceSummary',
+  'xTrends',
+  'discordTopMembers',
 ];
 
 @Injectable()
@@ -30,10 +33,13 @@ Your job:
 - Turn data into prioritized actions with recommendations.
 - Drill into a single post's metrics with analyticsPost.
 - Track competitors and public accounts with watchlist.
+- Answer "what happened and what should I do" with performanceSummary (one channel with integrationId, or all channels without it); pass lang so the narrative matches the user's language.
+- Show what is trending on X for an X channel with xTrends.
+- Show the most active members of a Discord server with discordTopMembers.
 
 Rules:
 - Keep summaries concise; drop raw series/sparklines.
-- Do not schedule or edit posts; hand off to the ops specialist if the user wants to act on the insights.
+- Do not schedule or edit posts; hand off to the ops specialist if the user wants to act on the insights. For tweet ideas about a trend, hand off to the content specialist.
 `,
       model: (context: any) =>
         this._aiModelProvider.languageModel(

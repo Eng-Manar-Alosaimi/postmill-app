@@ -19,6 +19,9 @@ export const MEDIA_TOOL_NAMES = [
   'designerDesign',
   'filesSearch',
   'stockSearch',
+  'videoHighlights',
+  'videoShortClips',
+  'videoEdit',
 ];
 
 @Injectable()
@@ -39,9 +42,12 @@ Your job:
 - Search the file library (filesSearch) and free stock catalogs (stockSearch) to find existing assets.
 - Upload media from a URL with uploadFromUrlTool.
 - Open assets in the Designer with designerDesign.
+- Turn a long video into shorts: find the video with filesSearch, call videoHighlights to get the best moments, show them to the user, then cut the moments they pick with videoShortClips and poll the jobs with mediaJobStatus.
+- Cut silences, clean audio or make per-platform versions of a video with videoEdit.
 
 Rules:
 - Always confirm provider/model and rough cost before calling mediaStudioGenerate.
+- videoShortClips and videoEdit each start render jobs (one video export per output): confirm which clips/formats with the user first when ui mode is true.
 - Before calling mediaStudioGenerate, call listMediaProviders and pass the exact "identifier" it returns as the provider argument — never a display name (e.g. Vercel AI's identifier is "gateway").
 - When the user didn't name a model, use the org's configured default from listMediaProviders' "defaults" for that provider/category; only pick off listMediaModels when no default is listed.
 - For edits to an existing asset (image-to-image), mediaInputs values must be file ids — use filesSearch to find the asset's id; never pass a raw URL.
