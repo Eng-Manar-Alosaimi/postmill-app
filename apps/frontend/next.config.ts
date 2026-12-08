@@ -131,6 +131,10 @@ const nextConfig: NextConfig = {
     ];
   },
   reactStrictMode: false,
+  // Dev only: hosts allowed to load dev resources (HMR) when the dev server sits
+  // behind a tunnel, e.g. DEV_ALLOWED_ORIGINS=*.trycloudflare.com. Without it the
+  // page never hydrates and forms fall back to native GET submits.
+  allowedDevOrigins: process.env.DEV_ALLOWED_ORIGINS?.split(',').filter(Boolean),
   transpilePackages: ['crypto-hash', 'konva', 'react-konva'],
   // Browser maps stay off unless Epure needs them for secondary symbolication.
   productionBrowserSourceMaps: !!process.env.NEXT_PUBLIC_EPURE_DSN,
