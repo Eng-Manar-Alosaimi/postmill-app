@@ -145,6 +145,7 @@ import { AnalyticsInsightsService } from '@postmill-ai/nestjs-libraries/analytic
 import { XTrendsService } from '@postmill-ai/nestjs-libraries/analytics/x-trends.service';
 import { XActionsService } from '@postmill-ai/nestjs-libraries/analytics/x-actions.service';
 import { InstagramActionsService } from '@postmill-ai/nestjs-libraries/analytics/instagram-actions.service';
+import { YoutubeActionsService } from '@postmill-ai/nestjs-libraries/analytics/youtube-actions.service';
 import { DiscordInsightsService } from '@postmill-ai/nestjs-libraries/analytics/discord-insights.service';
 import { AnalyticsExportService } from '@postmill-ai/nestjs-libraries/analytics/analytics-export.service';
 import { AnalyticsLiveFallbackService } from '@postmill-ai/nestjs-libraries/analytics/analytics-live-fallback';
@@ -298,6 +299,7 @@ import { OrgImportRepository } from '@postmill-ai/nestjs-libraries/database/pris
     XTrendsService,
     XActionsService,
     InstagramActionsService,
+    YoutubeActionsService,
     DiscordInsightsService,
     AnalyticsExportService,
     AnalyticsLiveFallbackService,
