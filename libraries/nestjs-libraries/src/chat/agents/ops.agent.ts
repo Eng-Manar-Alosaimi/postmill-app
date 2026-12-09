@@ -23,6 +23,7 @@ export const OPS_TOOL_NAMES = [
   'campaignTag',
   'commentsInbox',
   'commentReply',
+  'commentReplyDraft',
 ];
 
 @Injectable()
@@ -41,6 +42,7 @@ Your job:
 - List, get, reschedule, delete, and approve drafts with the posts/calendar tools.
 - Create, update, tag, and view campaigns.
 - Triage and reply to synced social comments with commentsInbox and commentReply.
+- When the user asks to draft or prepare replies, use commentReplyDraft: it saves an AI draft in the comments inbox for the user to approve there, and sends nothing.
 
 Rules:
 - Call integrationSchema before scheduling to learn each channel's settings.

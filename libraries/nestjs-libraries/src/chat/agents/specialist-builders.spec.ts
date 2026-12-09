@@ -54,6 +54,7 @@ describe('Specialist agent builders', () => {
     expect(ids).toContain('brandMemorySearch');
     expect(ids).toContain('brandProfile');
     expect(ids).toContain('brandMemoryReindex');
+    expect(ids).toContain('xTweetIdeas');
     expect(ids).not.toContain('analyticsOverview');
     expect(ids).not.toContain('mediaStudioGenerate');
     expect(ids).not.toContain('schedulePostTool');
@@ -77,6 +78,9 @@ describe('Specialist agent builders', () => {
     expect(ids).toContain('designerDesign');
     expect(ids).toContain('filesSearch');
     expect(ids).toContain('stockSearch');
+    expect(ids).toContain('videoHighlights');
+    expect(ids).toContain('videoShortClips');
+    expect(ids).toContain('videoEdit');
     expect(ids).not.toContain('analyticsOverview');
     expect(ids).not.toContain('generatePostContent');
     expect(ids).not.toContain('schedulePostTool');
@@ -95,6 +99,9 @@ describe('Specialist agent builders', () => {
     expect(ids).toContain('recommendations');
     expect(ids).toContain('analyticsPost');
     expect(ids).toContain('watchlist');
+    expect(ids).toContain('performanceSummary');
+    expect(ids).toContain('xTrends');
+    expect(ids).toContain('discordTopMembers');
     expect(ids).not.toContain('generatePostContent');
     expect(ids).not.toContain('mediaStudioGenerate');
     expect(ids).not.toContain('schedulePostTool');
@@ -122,6 +129,7 @@ describe('Specialist agent builders', () => {
     expect(ids).toContain('campaignTag');
     expect(ids).toContain('commentsInbox');
     expect(ids).toContain('commentReply');
+    expect(ids).toContain('commentReplyDraft');
     expect(ids).not.toContain('analyticsOverview');
     expect(ids).not.toContain('generatePostContent');
     expect(ids).not.toContain('mediaStudioGenerate');
