@@ -106,8 +106,20 @@ export class GoogleAdapter implements AIProviderAdapter {
   async validateCredentials(creds: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
     if (!creds.apiKey) return { ok: false, error: 'API key is required' };
     try {
+      // Listing models proves the key in about a second. A generate "ping" can
+      // take minutes on a busy free-tier model (long enough for a proxy to time
+      // out the save) and fails on models Google has closed to new keys.
+      if (this._safeFetch) {
+        const response = await this._safeFetch(
+          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',
+          { headers: { 'x-goog-api-key': creds.apiKey } },
+        );
+        if (response.ok) return { ok: true };
+        const body: any = await response.json().catch(() => ({}));
+        return { ok: false, error: body?.error?.message || `Google rejected the key (HTTP ${response.status})` };
+      }
       const provider = this._buildProvider(creds);
-      const model = provider.languageModel('gemini-2.5-flash');
+      const model = provider.languageModel('gemini-2.5-flash-lite');
       await (model as any).doGenerate({
         prompt: [{ role: 'user', content: [{ type: 'text' as const, text: 'ping' }] }],
         maxOutputTokens: 1,
