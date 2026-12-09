@@ -83,6 +83,19 @@ describe('GoogleAdapter', () => {
       expect(result.ok).toBe(false);
       expect(result.error).toBe('API key is required');
     });
+
+    it('pings the newest Flash model the key can use, not a retired one', async () => {
+      const { createGoogleGenerativeAI } = await import('@ai-sdk/google');
+      const languageModel = vi.fn(() => ({ doGenerate: vi.fn().mockResolvedValue({}) }));
+      (createGoogleGenerativeAI as any).mockReturnValueOnce({ languageModel });
+      const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro', 'text-embedding-005'].map((id) => ({
+        name: `models/${id}`,
+        supportedGenerationMethods: ['generateContent'],
+      }));
+      adapter.setSafeFetch(vi.fn().mockResolvedValue({ ok: true, json: async () => ({ models }) }) as any);
+      await expect(adapter.validateCredentials({ apiKey: 'k' })).resolves.toEqual({ ok: true });
+      expect(languageModel).toHaveBeenCalledWith('gemini-3.5-flash-lite');
+    });
   });
 
   describe('createLanguageModel', () => {

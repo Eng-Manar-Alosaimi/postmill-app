@@ -107,7 +107,12 @@ export class GoogleAdapter implements AIProviderAdapter {
     if (!creds.apiKey) return { ok: false, error: 'API key is required' };
     try {
       const provider = this._buildProvider(creds);
-      const model = provider.languageModel('gemini-2.5-flash');
+      // Ping a model this key can actually use: Google retires models for new
+      // keys (gemini-2.5-flash is closed to new users), so prefer a Flash model
+      // from the live catalog and only fall back to the static id.
+      const live = await this._fetchLiveModels(creds);
+      const flash = live?.map((m) => m.id).filter((id) => /^gemini-[\d.]+-flash(-lite)?$/.test(id)).sort().pop();
+      const model = provider.languageModel(flash ?? 'gemini-2.5-flash');
       await (model as any).doGenerate({
         prompt: [{ role: 'user', content: [{ type: 'text' as const, text: 'ping' }] }],
         maxOutputTokens: 1,
