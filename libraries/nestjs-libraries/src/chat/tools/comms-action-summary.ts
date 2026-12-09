@@ -47,6 +47,9 @@ const SUMMARIZERS: Record<string, Summarizer> = {
     return `${posts.length} post(s): ${items.join('; ')}`;
   },
   deletePost: (a) => `Delete post group ${a?.group ?? '?'} (every channel in the group)`,
+  xRepost: (a) => `Repost X post ${a?.tweetId ?? '?'} from channel ${a?.integrationId ?? '?'}`,
+  xQuote: (a) => `Publish now on channel ${a?.integrationId ?? '?'} a quote of X post ${a?.tweetId ?? '?'}: ${quote(a?.text)}`,
+  xDeleteTweet: (a) => `Permanently delete X post ${a?.tweetId ?? '?'} from channel ${a?.integrationId ?? '?'}`,
   approveDraft: (a) => `Approve draft post ${a?.postId ?? '?'}`,
   reschedulePost: (a) => `Move post ${a?.id ?? '?'} to ${a?.date ?? '?'} (UTC)`,
   commentReply: (a) =>

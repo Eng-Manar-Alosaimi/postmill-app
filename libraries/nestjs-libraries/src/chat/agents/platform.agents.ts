@@ -56,10 +56,14 @@ export const PLATFORMS: PlatformSpec[] = [
     id: 'x',
     name: 'X',
     providers: ['x'],
-    toolNames: ['xTrends', 'xTweetIdeas'],
+    toolNames: ['xTrends', 'xTweetIdeas', 'xMentions', 'xSearch', 'xThreadWriter', 'xRepost', 'xQuote', 'xDeleteTweet'],
     notes: `- Trends: xTrends for what is trending, then xTweetIdeas for 3 tweet ideas about one trend (suggestions only).
+- Listening: xMentions for who mentioned the account; xSearch for a word, #hashtag or @account (last 7 days).
+- Threads: xThreadWriter writes one (text only). To post it, schedulePostTool with the first tweet as the post and the rest as comments.
+- Polls: schedulePostTool with a "poll" setting ({ options: 2-4 short choices, duration: hours, one of 1, 4, 24, 48, 72, 168 }); check integrationSchema first.
+- Actions on a published post: xRepost, xQuote (publishes now), xDeleteTweet (permanent). Each one only after the user confirmed it; take the post id or link from the user or from xMentions/xSearch.
 - Posts: a tweet is at most 280 characters (more only for premium accounts); a thread is several values in one post.
-- X bills every read: do not call xTrends, analytics or comments again in the same conversation when you already have the answer.`,
+- X bills every read: do not call xTrends, xMentions, xSearch, analytics or comments again in the same conversation when you already have the answer.`,
   },
   {
     id: 'instagram',
