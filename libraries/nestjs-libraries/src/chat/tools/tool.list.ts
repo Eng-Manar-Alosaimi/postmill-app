@@ -59,6 +59,8 @@ import { YoutubeRetentionTool } from '@postmill-ai/nestjs-libraries/chat/tools/y
 import { YoutubePlaylistsTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.playlists.tool';
 import { YoutubePlaylistAddTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.playlist.add.tool';
 import { YoutubeModerateCommentTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.moderate.comment.tool';
+import { TiktokIdeasTool } from '@postmill-ai/nestjs-libraries/chat/tools/tiktok.ideas.tool';
+import { TiktokCaptionTool } from '@postmill-ai/nestjs-libraries/chat/tools/tiktok.caption.tool';
 import { PerformanceSummaryTool } from '@postmill-ai/nestjs-libraries/chat/tools/performance.summary.tool';
 import { DiscordTopMembersTool } from '@postmill-ai/nestjs-libraries/chat/tools/discord.top.members.tool';
 import { CommentReplyDraftTool } from '@postmill-ai/nestjs-libraries/chat/tools/comments.reply.draft.tool';
@@ -143,6 +145,8 @@ export const toolList = [
   YoutubePlaylistsTool,
   YoutubePlaylistAddTool,
   YoutubeModerateCommentTool,
+  TiktokIdeasTool,
+  TiktokCaptionTool,
   PerformanceSummaryTool,
   DiscordTopMembersTool,
   CommentReplyDraftTool,
