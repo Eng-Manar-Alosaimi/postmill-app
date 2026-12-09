@@ -53,6 +53,12 @@ import { InstagramCaptionTool } from '@postmill-ai/nestjs-libraries/chat/tools/i
 import { InstagramIdeasTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.ideas.tool';
 import { InstagramHideCommentTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.hide.comment.tool';
 import { InstagramDeleteCommentTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.delete.comment.tool';
+import { YoutubeIdeasTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.ideas.tool';
+import { YoutubeMetadataTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.metadata.tool';
+import { YoutubeRetentionTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.retention.tool';
+import { YoutubePlaylistsTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.playlists.tool';
+import { YoutubePlaylistAddTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.playlist.add.tool';
+import { YoutubeModerateCommentTool } from '@postmill-ai/nestjs-libraries/chat/tools/youtube.moderate.comment.tool';
 import { PerformanceSummaryTool } from '@postmill-ai/nestjs-libraries/chat/tools/performance.summary.tool';
 import { DiscordTopMembersTool } from '@postmill-ai/nestjs-libraries/chat/tools/discord.top.members.tool';
 import { CommentReplyDraftTool } from '@postmill-ai/nestjs-libraries/chat/tools/comments.reply.draft.tool';
@@ -131,6 +137,12 @@ export const toolList = [
   InstagramIdeasTool,
   InstagramHideCommentTool,
   InstagramDeleteCommentTool,
+  YoutubeIdeasTool,
+  YoutubeMetadataTool,
+  YoutubeRetentionTool,
+  YoutubePlaylistsTool,
+  YoutubePlaylistAddTool,
+  YoutubeModerateCommentTool,
   PerformanceSummaryTool,
   DiscordTopMembersTool,
   CommentReplyDraftTool,

@@ -17,6 +17,8 @@ export const ANALYTICS_TOOL_NAMES = [
   'xSearch',
   'instagramTagged',
   'instagramStories',
+  'youtubeRetention',
+  'youtubePlaylists',
   'discordTopMembers',
 ];
 
@@ -40,6 +42,7 @@ Your job:
 - Answer "what happened and what should I do" with performanceSummary (one channel with integrationId, or all channels without it); pass lang so the narrative matches the user's language.
 - Show what is trending on X for an X channel with xTrends; who mentioned the account with xMentions; what people say about a word, #hashtag or @account with xSearch. X bills each read: do not repeat them in one conversation.
 - On Instagram: who tagged the account (instagramTagged) and live story insights (instagramStories).
+- On YouTube: retention for one video (youtubeRetention) and the channel's playlists (youtubePlaylists).
 - Show the most active members of a Discord server with discordTopMembers.
 
 Rules:

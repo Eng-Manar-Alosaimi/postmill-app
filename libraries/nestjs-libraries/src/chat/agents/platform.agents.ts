@@ -81,9 +81,13 @@ export const PLATFORMS: PlatformSpec[] = [
     id: 'youtube',
     name: 'YouTube',
     providers: ['youtube'],
-    toolNames: [],
+    toolNames: ['youtubeIdeas', 'youtubeMetadata', 'youtubeRetention', 'youtubePlaylists', 'youtubePlaylistAdd', 'youtubeModerateComment'],
     notes: `- Posts: a YouTube post is one video with a title, a description and an optional thumbnail; a Short is a vertical video under 3 minutes.
-- Comments: you can read and reply; YouTube does not allow liking comments through its API.`,
+- Comments: you can read and reply; YouTube does not allow liking comments through its API.
+- Ideas and metadata: youtubeIdeas for video/Shorts ideas; youtubeMetadata for 3 titles, description, tags and a thumbnail idea (text only). To make the thumbnail image, the media specialist generates it from that idea.
+- Retention: youtubeRetention for one video (average watch time and where viewers leave); YouTube needs 1-2 days to have the numbers.
+- Playlists: youtubePlaylists to list them; youtubePlaylistAdd to add a video, only after the user confirmed.
+- Comments: commentsInbox to find them; commentReply to answer; youtubeModerateComment to hold for review or hide (rejected) spam and abuse, only after the user confirmed.`,
   },
   {
     id: 'tiktok',
