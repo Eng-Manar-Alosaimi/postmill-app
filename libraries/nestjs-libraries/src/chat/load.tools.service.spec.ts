@@ -94,6 +94,7 @@ import { ContentAgentBuilder, CONTENT_TOOL_NAMES } from '@postmill-ai/nestjs-lib
 import { MediaAgentBuilder, MEDIA_TOOL_NAMES } from '@postmill-ai/nestjs-libraries/chat/agents/media.agent';
 import { AnalyticsAgentBuilder, ANALYTICS_TOOL_NAMES } from '@postmill-ai/nestjs-libraries/chat/agents/analytics.agent';
 import { OpsAgentBuilder, OPS_TOOL_NAMES } from '@postmill-ai/nestjs-libraries/chat/agents/ops.agent';
+import { PlatformAgentBuilder, PLATFORM_SHARED_TOOL_NAMES, PLATFORMS } from '@postmill-ai/nestjs-libraries/chat/agents/platform.agents';
 import { SUPERVISOR_TOOL_NAMES } from './load.tools.service';
 
 import { CommsConfirmationGate } from '@postmill-ai/nestjs-libraries/chat/tools/comms-confirmation.gate';
@@ -136,6 +137,7 @@ describe('LoadToolsService', () => {
       analyticsBuilder,
       opsBuilder,
       new CommsConfirmationGate(stubRedis() as any),
+      new PlatformAgentBuilder(aiModelProvider, { getIntegrationsList: vi.fn().mockResolvedValue([]) } as any),
     );
   });
 
@@ -440,7 +442,7 @@ describe('LoadToolsService', () => {
           process.env.AGENT_SUPERVISOR_ENABLED = supervisor;
           vi.spyOn(service, 'loadTools').mockResolvedValue(
             Object.fromEntries(
-              [...SUPERVISOR_TOOL_NAMES, ...CONTENT_TOOL_NAMES, ...MEDIA_TOOL_NAMES, ...ANALYTICS_TOOL_NAMES, ...OPS_TOOL_NAMES].map((n) => [n, { id: n }]),
+              [...SUPERVISOR_TOOL_NAMES, ...CONTENT_TOOL_NAMES, ...MEDIA_TOOL_NAMES, ...ANALYTICS_TOOL_NAMES, ...OPS_TOOL_NAMES, ...PLATFORM_SHARED_TOOL_NAMES, ...PLATFORMS.flatMap((p) => p.toolNames)].map((n) => [n, { id: n }]),
             ) as any,
           );
           const agent = await service.agent();
@@ -570,6 +572,8 @@ describe('LoadToolsService', () => {
         ...MEDIA_TOOL_NAMES,
         ...ANALYTICS_TOOL_NAMES,
         ...OPS_TOOL_NAMES,
+        ...PLATFORM_SHARED_TOOL_NAMES,
+        ...PLATFORMS.flatMap((p) => p.toolNames),
       ];
       const mockTools = Object.fromEntries(
         allNames.map((n) => [n, { id: n }])
@@ -586,6 +590,10 @@ describe('LoadToolsService', () => {
         media: expect.any(Object),
         analytics: expect.any(Object),
         ops: expect.any(Object),
+        x: expect.any(Object),
+        instagram: expect.any(Object),
+        youtube: expect.any(Object),
+        tiktok: expect.any(Object),
       });
       await agent.model();
       expect(aiModelProvider.governedLanguageModel).toHaveBeenCalledWith('utility', undefined);

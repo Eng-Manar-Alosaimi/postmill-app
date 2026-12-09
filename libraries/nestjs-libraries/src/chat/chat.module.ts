@@ -6,6 +6,7 @@ import { ContentAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/c
 import { MediaAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/media.agent';
 import { AnalyticsAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/analytics.agent';
 import { OpsAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/ops.agent';
+import { PlatformAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/platform.agents';
 import { ContentPipelineModule } from '@postmill-ai/nestjs-libraries/chat/content-pipeline/content-pipeline.module';
 import { VideoToolsModule } from '@postmill-ai/nestjs-libraries/media/video-tools/video-tools.module';
 import { CommsConfirmationGate } from '@postmill-ai/nestjs-libraries/chat/tools/comms-confirmation.gate';
@@ -20,6 +21,7 @@ import { CommsConfirmationGate } from '@postmill-ai/nestjs-libraries/chat/tools/
     MediaAgentBuilder,
     AnalyticsAgentBuilder,
     OpsAgentBuilder,
+    PlatformAgentBuilder,
     CommsConfirmationGate,
     ...toolList,
   ],
