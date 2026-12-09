@@ -30,6 +30,18 @@ import { hasExtension } from '@postmill-ai/helpers/utils/has.extension';
 import { getOrgCredential } from '@postmill-ai/provider-kernel';
 
 import { metadata as providerMetadata } from './metadata';
+
+/** One X post as the X agent's read tools return it. */
+export interface XPostSummary {
+  id: string;
+  text: string;
+  createdAt?: string;
+  url: string;
+  author?: { username: string; name: string };
+  likes?: number;
+  replies?: number;
+  reposts?: number;
+}
 @Rules(
   `X can have maximum 4 pictures, or maximum one video, it can also be without attachments ${
     process.env.STRIP_LINKS_FROM_X_POSTS
@@ -764,6 +776,121 @@ export class XProvider extends SocialAbstract implements SocialProvider {
           ...(typeof t.tweet_count === 'number' ? { volume: String(t.tweet_count) } : {}),
         })),
     };
+  }
+
+  // Account actions for the X agent. Each is one X API call (X bills reads
+  // per post returned), so callers cap the counts and cache reads.
+
+  private _toXPosts(
+    data: TweetV2[] | undefined,
+    users: { id: string; username: string; name: string }[] | undefined
+  ): XPostSummary[] {
+    const byId = new Map((users || []).map((u) => [u.id, u]));
+    return (data || []).map((t) => {
+      const author = t.author_id ? byId.get(t.author_id) : undefined;
+      return {
+        id: t.id,
+        text: t.text,
+        createdAt: t.created_at,
+        url: author
+          ? `https://x.com/${author.username}/status/${t.id}`
+          : `https://x.com/i/web/status/${t.id}`,
+        ...(author ? { author: { username: author.username, name: author.name } } : {}),
+        ...(t.public_metrics
+          ? {
+              likes: t.public_metrics.like_count,
+              replies: t.public_metrics.reply_count,
+              reposts: t.public_metrics.retweet_count,
+            }
+          : {}),
+      };
+    });
+  }
+
+  private _readFields = {
+    'tweet.fields': ['created_at', 'public_metrics', 'author_id'],
+    expansions: ['author_id'],
+    'user.fields': ['username', 'name'],
+  } as const;
+
+  async mentions(
+    id: string,
+    accessToken: string,
+    maxResults: number,
+    clientInformation?: ClientInformation
+  ): Promise<XPostSummary[]> {
+    const client = await this.getClient(
+      accessToken,
+      clientInformation?.client_id || '',
+      clientInformation?.client_secret || ''
+    );
+    const res = await client.v2.userMentionTimeline(id, {
+      ...(this._readFields as any),
+      max_results: Math.min(Math.max(maxResults, 5), 100),
+    });
+    return this._toXPosts(res.data.data, res.includes?.users as any);
+  }
+
+  async search(
+    accessToken: string,
+    query: string,
+    maxResults: number,
+    clientInformation?: ClientInformation
+  ): Promise<XPostSummary[]> {
+    const client = await this.getClient(
+      accessToken,
+      clientInformation?.client_id || '',
+      clientInformation?.client_secret || ''
+    );
+    const res = await client.v2.search(query, {
+      ...(this._readFields as any),
+      max_results: Math.min(Math.max(maxResults, 10), 100),
+    });
+    return this._toXPosts(res.data.data, res.includes?.users as any);
+  }
+
+  async repost(
+    id: string,
+    accessToken: string,
+    tweetId: string,
+    clientInformation?: ClientInformation
+  ): Promise<{ reposted: boolean }> {
+    const client = await this.getClient(
+      accessToken,
+      clientInformation?.client_id || '',
+      clientInformation?.client_secret || ''
+    );
+    const res = await client.v2.retweet(id, tweetId);
+    return { reposted: !!res.data?.retweeted };
+  }
+
+  async quote(
+    accessToken: string,
+    tweetId: string,
+    text: string,
+    clientInformation?: ClientInformation
+  ): Promise<{ id: string; url: string }> {
+    const client = await this.getClient(
+      accessToken,
+      clientInformation?.client_id || '',
+      clientInformation?.client_secret || ''
+    );
+    const res = await client.v2.tweet({ text, quote_tweet_id: tweetId });
+    return { id: res.data.id, url: `https://x.com/i/web/status/${res.data.id}` };
+  }
+
+  async deleteTweet(
+    accessToken: string,
+    tweetId: string,
+    clientInformation?: ClientInformation
+  ): Promise<{ deleted: boolean }> {
+    const client = await this.getClient(
+      accessToken,
+      clientInformation?.client_id || '',
+      clientInformation?.client_secret || ''
+    );
+    const res = await client.v2.deleteTweet(tweetId);
+    return { deleted: !!res.data?.deleted };
   }
 
   async analytics(
