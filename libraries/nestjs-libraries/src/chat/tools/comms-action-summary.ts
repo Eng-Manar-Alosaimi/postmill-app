@@ -50,6 +50,8 @@ const SUMMARIZERS: Record<string, Summarizer> = {
   xRepost: (a) => `Repost X post ${a?.tweetId ?? '?'} from channel ${a?.integrationId ?? '?'}`,
   xQuote: (a) => `Publish now on channel ${a?.integrationId ?? '?'} a quote of X post ${a?.tweetId ?? '?'}: ${quote(a?.text)}`,
   xDeleteTweet: (a) => `Permanently delete X post ${a?.tweetId ?? '?'} from channel ${a?.integrationId ?? '?'}`,
+  instagramHideComment: (a) => `${a?.hide === false ? 'Unhide' : 'Hide'} Instagram comment ${a?.commentId ?? '?'} on channel ${a?.integrationId ?? '?'}`,
+  instagramDeleteComment: (a) => `Permanently delete Instagram comment ${a?.commentId ?? '?'} on channel ${a?.integrationId ?? '?'}`,
   approveDraft: (a) => `Approve draft post ${a?.postId ?? '?'}`,
   reschedulePost: (a) => `Move post ${a?.id ?? '?'} to ${a?.date ?? '?'} (UTC)`,
   commentReply: (a) =>

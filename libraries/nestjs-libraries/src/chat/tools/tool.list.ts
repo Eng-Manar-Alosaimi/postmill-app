@@ -47,6 +47,12 @@ import { XThreadWriterTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.th
 import { XRepostTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.repost.tool';
 import { XQuoteTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.quote.tool';
 import { XDeleteTweetTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.delete.tool';
+import { InstagramTaggedTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.tagged.tool';
+import { InstagramStoriesTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.stories.tool';
+import { InstagramCaptionTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.caption.tool';
+import { InstagramIdeasTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.ideas.tool';
+import { InstagramHideCommentTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.hide.comment.tool';
+import { InstagramDeleteCommentTool } from '@postmill-ai/nestjs-libraries/chat/tools/instagram.delete.comment.tool';
 import { PerformanceSummaryTool } from '@postmill-ai/nestjs-libraries/chat/tools/performance.summary.tool';
 import { DiscordTopMembersTool } from '@postmill-ai/nestjs-libraries/chat/tools/discord.top.members.tool';
 import { CommentReplyDraftTool } from '@postmill-ai/nestjs-libraries/chat/tools/comments.reply.draft.tool';
@@ -119,6 +125,12 @@ export const toolList = [
   XRepostTool,
   XQuoteTool,
   XDeleteTweetTool,
+  InstagramTaggedTool,
+  InstagramStoriesTool,
+  InstagramCaptionTool,
+  InstagramIdeasTool,
+  InstagramHideCommentTool,
+  InstagramDeleteCommentTool,
   PerformanceSummaryTool,
   DiscordTopMembersTool,
   CommentReplyDraftTool,
