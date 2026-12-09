@@ -5596,5 +5596,12 @@
   "video_tools_fmt_shorts": "YouTube Shorts (vertical, up to 3 min)",
   "video_tools_fmt_square": "Square feed (1:1)",
   "video_tools_fmt_landscape": "YouTube / landscape (16:9)",
-  "shares": "Shares"
+  "shares": "Shares",
+  "agent_error_rate_limit": "The AI provider is limiting requests right now (free models have tight limits). Wait a minute and try again, or pick another model in Settings → AI → Model defaults.",
+  "agent_error_budget": "The AI provider refused the request because of credit or budget. Add credit with the provider or choose a free model.",
+  "agent_error_not_configured": "No AI model is set up. Configure one in Settings → AI.",
+  "agent_error_other": "The assistant could not answer this time. Try again.",
+  "agent_status_tool": "Working: {{name}}",
+  "agent_status_typing": "Writing the answer…",
+  "agent_status_thinking": "Thinking…"
 }
