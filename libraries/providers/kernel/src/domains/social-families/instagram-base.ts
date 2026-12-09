@@ -53,6 +53,27 @@ export const instagramOAuthErrorDetail = (body: string): string | undefined => {
   }
 };
 
+/** A post as the Instagram agent's read tools return it. */
+export interface InstagramMediaSummary {
+  id: string;
+  caption: string;
+  mediaType?: string;
+  url?: string;
+  createdAt?: string;
+  username?: string;
+  likes?: number;
+  comments?: number;
+}
+
+/** One live story with the insights Instagram returns for it. */
+export interface InstagramStoryInsight {
+  id: string;
+  mediaType?: string;
+  url?: string;
+  createdAt?: string;
+  metrics: Record<string, number>;
+}
+
 @Rules(
   "Instagram should have at least one attachment, if it's a story, it can have only one picture"
 )
@@ -1208,6 +1229,93 @@ export class InstagramProvider
         createdAt: new Date().toISOString(),
       };
     }
+  }
+
+  // Account actions for the Instagram agent (one Graph call each, free).
+  // `host` is graph.facebook.com for Facebook-login channels and
+  // graph.instagram.com for Instagram-login (standalone) channels.
+
+  /** Posts other accounts tagged this account in (Facebook-login channels). */
+  async taggedMedia(
+    id: string,
+    accessToken: string,
+    limit = 20
+  ): Promise<InstagramMediaSummary[]> {
+    const res = await this.fetch(
+      `https://graph.facebook.com/v21.0/${id}/tags?fields=id,caption,media_type,permalink,timestamp,username,like_count,comments_count&limit=${limit}&access_token=${accessToken}`
+    );
+    const json = (await res.json()) as any;
+    return (json?.data || []).map((m: any) => ({
+      id: m.id,
+      caption: m.caption || '',
+      mediaType: m.media_type,
+      url: m.permalink,
+      createdAt: m.timestamp,
+      ...(m.username ? { username: m.username } : {}),
+      ...(typeof m.like_count === 'number' ? { likes: m.like_count } : {}),
+      ...(typeof m.comments_count === 'number' ? { comments: m.comments_count } : {}),
+    }));
+  }
+
+  /** The account's live stories (last 24 hours) with their insights. */
+  async storyInsights(
+    id: string,
+    accessToken: string,
+    host = 'graph.facebook.com'
+  ): Promise<InstagramStoryInsight[]> {
+    const res = await this.fetch(
+      `https://${host}/v21.0/${id}/stories?fields=id,media_type,permalink,timestamp&access_token=${accessToken}`
+    );
+    const stories = (((await res.json()) as any)?.data || []).slice(0, 25);
+    return Promise.all(
+      stories.map(async (st: any) => {
+        const metrics: Record<string, number> = {};
+        try {
+          const ins = await this.fetch(
+            `https://${host}/v21.0/${st.id}/insights?metric=reach,replies,shares,total_interactions,views&access_token=${accessToken}`
+          );
+          for (const m of (((await ins.json()) as any)?.data || [])) {
+            const v = m?.values?.[0]?.value ?? m?.total_value?.value;
+            if (typeof v === 'number') metrics[m.name] = v;
+          }
+        } catch (err) {
+          // A story under the privacy threshold has no insights: keep it without numbers.
+          this.logger.warn(`Instagram story insights unavailable for ${st.id}: ${(err as Error)?.message}`);
+        }
+        return {
+          id: st.id,
+          mediaType: st.media_type,
+          url: st.permalink,
+          createdAt: st.timestamp,
+          metrics,
+        };
+      })
+    );
+  }
+
+  async hideComment(
+    accessToken: string,
+    commentId: string,
+    hide: boolean,
+    host = 'graph.facebook.com'
+  ): Promise<{ hidden: boolean }> {
+    await this.fetch(
+      `https://${host}/v21.0/${commentId}?hide=${hide}&access_token=${accessToken}`,
+      { method: 'POST' }
+    );
+    return { hidden: hide };
+  }
+
+  async deleteComment(
+    accessToken: string,
+    commentId: string,
+    host = 'graph.facebook.com'
+  ): Promise<{ deleted: boolean }> {
+    await this.fetch(
+      `https://${host}/v21.0/${commentId}?access_token=${accessToken}`,
+      { method: 'DELETE' }
+    );
+    return { deleted: true };
   }
 
   async likeComment(
