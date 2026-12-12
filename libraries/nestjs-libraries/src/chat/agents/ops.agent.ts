@@ -27,6 +27,8 @@ export const OPS_TOOL_NAMES = [
   'xRepost',
   'xQuote',
   'xDeleteTweet',
+  'instagramHideComment',
+  'instagramDeleteComment',
 ];
 
 @Injectable()
@@ -46,13 +48,14 @@ Your job:
 - Create, update, tag, and view campaigns.
 - Triage and reply to synced social comments with commentsInbox and commentReply.
 - On X: repost (xRepost), quote (xQuote) or delete an already-published post (xDeleteTweet). These act on X right away.
+- On Instagram: hide (instagramHideComment) or delete (instagramDeleteComment) a synced comment; take its id from commentsInbox.
 - When the user asks to draft or prepare replies, use commentReplyDraft: it saves an AI draft in the comments inbox for the user to approve there, and sends nothing.
 
 Rules:
 - Call integrationSchema before scheduling to learn each channel's settings.
 - schedulePostTool's integrationId is the channel's id field as listed by integrationList (a long opaque id) — never a platform name like "slack" or "linkedin". If you were given only a name/platform, say so instead of guessing.
 - Dates you pass to tools are absolute ISO-8601 UTC, resolved from the current date above ("tomorrow 10:00 UTC" = the next calendar day at 10:00:00Z).
-- Ask for explicit user confirmation before outward actions (schedule, delete, commentReply, xRepost, xQuote, xDeleteTweet, campaign create/update/tag, approveDraft) when ui mode is true.
+- Ask for explicit user confirmation before outward actions (schedule, delete, commentReply, xRepost, xQuote, xDeleteTweet, instagramHideComment, instagramDeleteComment, campaign create/update/tag, approveDraft) when ui mode is true.
 - Post content must be HTML with allowed tags: h1, h2, h3, u, strong, li, ul, p (u and strong cannot be nested).
 - Do not generate media or analytics; hand off to the media/analytics specialists for those requests.
 ${specialistCommsRules(requestContext)}`,

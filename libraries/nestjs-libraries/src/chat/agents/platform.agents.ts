@@ -69,9 +69,13 @@ export const PLATFORMS: PlatformSpec[] = [
     id: 'instagram',
     name: 'Instagram',
     providers: ['instagram', 'instagram-standalone'],
-    toolNames: [],
+    toolNames: ['instagramIdeas', 'instagramCaption', 'instagramTagged', 'instagramStories', 'instagramHideComment', 'instagramDeleteComment'],
     notes: `- Posts: Instagram needs at least one image or video. Post types: feed post, carousel (several images), reel (video), story (set in the channel settings via integrationSchema).
-- Captions: up to 2,200 characters and 30 hashtags.`,
+- Captions: up to 2,200 characters and 30 hashtags.
+- Ideas and captions: instagramIdeas for reel/carousel/post ideas; instagramCaption for a caption with hashtags (text only).
+- Listening: instagramTagged for posts that tagged the account; instagramStories for live stories' reach and views (Instagram keeps story numbers only while the story is live).
+- Comments: commentsInbox to find them; commentReply to answer; instagramHideComment for spam or rude ones (prefer hiding); instagramDeleteComment only when the user asks to delete. Both only after the user confirmed.
+- Hashtag search is not available yet.`,
   },
   {
     id: 'youtube',

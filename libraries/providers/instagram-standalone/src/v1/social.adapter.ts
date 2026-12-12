@@ -350,6 +350,18 @@ export class InstagramStandaloneProvider
     );
   }
 
+  async storyInsights(id: string, accessToken: string) {
+    return this.instagramProvider.storyInsights(id, accessToken, 'graph.instagram.com');
+  }
+
+  async hideComment(accessToken: string, commentId: string, hide: boolean) {
+    return this.instagramProvider.hideComment(accessToken, commentId, hide, 'graph.instagram.com');
+  }
+
+  async deleteComment(accessToken: string, commentId: string) {
+    return this.instagramProvider.deleteComment(accessToken, commentId, 'graph.instagram.com');
+  }
+
   async fetchComments(
     id: string,
     accessToken: string,
