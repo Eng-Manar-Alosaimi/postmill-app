@@ -42,6 +42,7 @@ import {
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import useSWR, { useSWRConfig } from 'swr';
 import { AgentContextBridge } from '@postmill-ai/frontend/components/agent/agent-context-bridge';
+import { AgentRunStatus } from '@postmill-ai/frontend/components/agents/agent.run.status';
 
 export interface MediaAttachment {
   id: string;
@@ -131,6 +132,9 @@ You can also use me as an MCP Server — see Settings >> Public API.
               UserMessage={Message}
               Input={NewInput}
             />
+          </div>
+          <div className="absolute left-0 right-0 bottom-[120px] z-[5] px-[20px]">
+            <AgentRunStatus />
           </div>
         </div>
       </MediaAttachmentContext.Provider>
@@ -664,6 +668,14 @@ export const SPECIALIST_BY_TOOL: Record<string, string> = {
   brandMemorySearch: 'content',
   brandProfile: 'content',
   brandMemoryReindex: 'content',
+  xTweetIdeas: 'content',
+  xThreadWriter: 'content',
+  instagramCaption: 'content',
+  instagramIdeas: 'content',
+  youtubeIdeas: 'content',
+  youtubeMetadata: 'content',
+  tiktokIdeas: 'content',
+  tiktokCaption: 'content',
   // media (MEDIA_TOOL_NAMES)
   listMediaProviders: 'media',
   listMediaModels: 'media',
@@ -675,12 +687,24 @@ export const SPECIALIST_BY_TOOL: Record<string, string> = {
   designerDesign: 'media',
   filesSearch: 'media',
   stockSearch: 'media',
+  videoHighlights: 'media',
+  videoShortClips: 'media',
+  videoEdit: 'media',
   // analytics (ANALYTICS_TOOL_NAMES)
   analyticsOverview: 'analytics',
   bestTime: 'analytics',
   recommendations: 'analytics',
   analyticsPost: 'analytics',
   watchlist: 'analytics',
+  performanceSummary: 'analytics',
+  xTrends: 'analytics',
+  xMentions: 'analytics',
+  xSearch: 'analytics',
+  instagramTagged: 'analytics',
+  instagramStories: 'analytics',
+  youtubeRetention: 'analytics',
+  youtubePlaylists: 'analytics',
+  discordTopMembers: 'analytics',
   // ops (OPS_TOOL_NAMES)
   integrationSchema: 'ops',
   triggerTool: 'ops',
@@ -696,6 +720,14 @@ export const SPECIALIST_BY_TOOL: Record<string, string> = {
   campaignTag: 'ops',
   commentsInbox: 'ops',
   commentReply: 'ops',
+  commentReplyDraft: 'ops',
+  xRepost: 'ops',
+  xQuote: 'ops',
+  xDeleteTweet: 'ops',
+  instagramHideComment: 'ops',
+  instagramDeleteComment: 'ops',
+  youtubeModerateComment: 'ops',
+  youtubePlaylistAdd: 'ops',
   // supervisor-held (SUPERVISOR_TOOL_NAMES) + the frontend-only manual composer
   integrationList: 'ops',
   manualPosting: 'ops',
@@ -704,6 +736,11 @@ export const SPECIALIST_BY_TOOL: Record<string, string> = {
   'agent-media': 'media',
   'agent-analytics': 'analytics',
   'agent-ops': 'ops',
+  // platform specialists (PLATFORMS in platform.agents)
+  'agent-x': 'x',
+  'agent-instagram': 'instagram',
+  'agent-youtube': 'youtube',
+  'agent-tiktok': 'tiktok',
 };
 
 // Delegation tools (`agent-<specialist>`) return `{ text, subAgentToolResults }`,
