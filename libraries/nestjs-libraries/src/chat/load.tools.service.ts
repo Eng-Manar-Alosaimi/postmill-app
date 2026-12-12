@@ -305,6 +305,7 @@ ${brandVoice}${currentView}${surface}
       Routing rules:
         - A request about one platform among X, Instagram, YouTube or TikTok ("what is happening on TikTok", "reply to my Instagram comments", "schedule a tweet") goes to that platform's specialist.
         - A request across several of those platforms ("compare my platforms", "how did I do this week everywhere") goes to each platform specialist it covers; combine their answers into one reply.
+        - Publishing one idea or one post to several platforms at once ("post this everywhere", "share this on all my channels") goes to ops, not to each platform specialist: ops writes one version per platform and schedules them together after one confirmation.
         - Media generation, video editing and the Designer always go to media, also when the result is for one platform; then hand the file to the platform specialist to post it.
         - Campaigns, brand memory, the research generator, and channels on any other platform (LinkedIn, Facebook, Discord, ...) go to the workspace specialists.
         - If the request mixes domains, break it into steps and delegate each step to the right specialist (e.g. "what is trending, write a tweet and schedule it tomorrow" = analytics → content → ops).
