@@ -52,6 +52,8 @@ const SUMMARIZERS: Record<string, Summarizer> = {
   xDeleteTweet: (a) => `Permanently delete X post ${a?.tweetId ?? '?'} from channel ${a?.integrationId ?? '?'}`,
   instagramHideComment: (a) => `${a?.hide === false ? 'Unhide' : 'Hide'} Instagram comment ${a?.commentId ?? '?'} on channel ${a?.integrationId ?? '?'}`,
   instagramDeleteComment: (a) => `Permanently delete Instagram comment ${a?.commentId ?? '?'} on channel ${a?.integrationId ?? '?'}`,
+  youtubeModerateComment: (a) => `Set YouTube comment ${a?.commentId ?? '?'} on channel ${a?.integrationId ?? '?'} to ${a?.status === 'rejected' ? 'hidden (rejected)' : a?.status === 'published' ? 'published' : 'held for review'}`,
+  youtubePlaylistAdd: (a) => `Add YouTube video ${a?.video ?? '?'} to playlist ${a?.playlistId ?? '?'} on channel ${a?.integrationId ?? '?'}`,
   approveDraft: (a) => `Approve draft post ${a?.postId ?? '?'}`,
   reschedulePost: (a) => `Move post ${a?.id ?? '?'} to ${a?.date ?? '?'} (UTC)`,
   commentReply: (a) =>

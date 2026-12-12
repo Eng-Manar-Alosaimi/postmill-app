@@ -37,6 +37,25 @@ import { metadata as providerMetadata } from './metadata';
 // is specifically per-channel VPN egress. Closing it would require a custom
 // Gaxios adapter/fetchImplementation that translates GaxiosOptions into undici
 // requests with the active dispatcher.
+/** A playlist as the YouTube agent returns it. */
+export interface YoutubePlaylistSummary {
+  id: string;
+  title: string;
+  videos: number;
+  privacy?: string;
+  url: string;
+}
+
+/** One video's retention: averages plus a short "still watching" curve. */
+export interface YoutubeRetention {
+  title?: string;
+  duration?: string;
+  views: number;
+  averageViewSeconds: number;
+  averageViewPercent: number;
+  curve: { atPercent: number; stillWatchingPercent: number }[];
+}
+
 let _clientAndYoutube: {
   client: OAuth2Client;
   youtube: (newClient: OAuth2Client) => ReturnType<typeof google.youtube>;
@@ -733,6 +752,103 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       );
       return [];
     }
+  }
+
+  // Account actions for the YouTube agent (YouTube Data/Analytics APIs, free
+  // within the daily quota).
+
+  private _yt(accessToken: string) {
+    const { client, youtube, youtubeAnalytics } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    return { data: youtube(client), analytics: youtubeAnalytics(client) };
+  }
+
+  /** Hold a comment for review, hide it (rejected) or publish it again. */
+  async moderateComment(
+    accessToken: string,
+    commentId: string,
+    status: 'heldForReview' | 'rejected' | 'published'
+  ): Promise<{ status: string }> {
+    await this._yt(accessToken).data.comments.setModerationStatus({
+      id: [commentId],
+      moderationStatus: status,
+    });
+    return { status };
+  }
+
+  async listPlaylists(accessToken: string): Promise<YoutubePlaylistSummary[]> {
+    const res = await this._yt(accessToken).data.playlists.list({
+      part: ['snippet', 'contentDetails', 'status'],
+      mine: true,
+      maxResults: 50,
+    });
+    return (res.data.items || []).map((p) => ({
+      id: p.id || '',
+      title: p.snippet?.title || '',
+      videos: p.contentDetails?.itemCount ?? 0,
+      privacy: p.status?.privacyStatus || undefined,
+      url: `https://www.youtube.com/playlist?list=${p.id}`,
+    }));
+  }
+
+  async addToPlaylist(
+    accessToken: string,
+    playlistId: string,
+    videoId: string
+  ): Promise<{ added: boolean }> {
+    await this._yt(accessToken).data.playlistItems.insert({
+      part: ['snippet'],
+      requestBody: {
+        snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } },
+      },
+    });
+    return { added: true };
+  }
+
+  /** How long viewers watch one video, and where they leave (10-point curve). */
+  async retention(
+    accessToken: string,
+    videoId: string,
+    days: number
+  ): Promise<YoutubeRetention> {
+    const yt = this._yt(accessToken);
+    const startDate = dayjs().subtract(days, 'day').format('YYYY-MM-DD');
+    const endDate = dayjs().format('YYYY-MM-DD');
+    const [video, summary, curve] = await Promise.all([
+      yt.data.videos.list({ part: ['snippet', 'contentDetails'], id: [videoId] }),
+      yt.analytics.reports.query({
+        ids: 'channel==MINE',
+        startDate,
+        endDate,
+        metrics: 'views,averageViewDuration,averageViewPercentage',
+        filters: `video==${videoId}`,
+      }),
+      yt.analytics.reports.query({
+        ids: 'channel==MINE',
+        startDate,
+        endDate,
+        dimensions: 'elapsedVideoTimeRatio',
+        metrics: 'audienceWatchRatio',
+        filters: `video==${videoId}`,
+      }),
+    ]);
+    const row = (summary.data.rows?.[0] || []) as number[];
+    const points = ((curve.data.rows || []) as number[][]).filter((r) => r.length >= 2);
+    const step = Math.max(1, Math.floor(points.length / 10));
+    return {
+      title: video.data.items?.[0]?.snippet?.title || undefined,
+      duration: video.data.items?.[0]?.contentDetails?.duration || undefined,
+      views: row[0] ?? 0,
+      averageViewSeconds: row[1] ?? 0,
+      averageViewPercent: row[2] ?? 0,
+      curve: points
+        .filter((_, i) => i % step === 0)
+        .slice(0, 11)
+        .map(([at, watching]) => ({
+          atPercent: Math.round(at * 100),
+          stillWatchingPercent: Math.round(watching * 100),
+        })),
+    };
   }
 
   override get commentsCapabilities() {

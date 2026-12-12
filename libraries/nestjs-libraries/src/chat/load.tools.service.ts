@@ -246,6 +246,7 @@ ${brandVoice}${currentView}${surface}
         - Analytics: org overview, best-time heatmap, recommendations, per-post metrics, competitor watchlist, and a written "what happened / what to do" summary (performanceSummary).
         - X trends (xTrends) and tweet ideas for a trend (xTweetIdeas); X mentions (xMentions) and search (xSearch); X thread writer (xThreadWriter); repost, quote and delete on X (xRepost, xQuote, xDeleteTweet).
         - Instagram: content ideas (instagramIdeas), captions with hashtags (instagramCaption), tagged posts (instagramTagged), story insights (instagramStories), hide or delete a comment (instagramHideComment, instagramDeleteComment).
+        - YouTube: video/Shorts ideas (youtubeIdeas), title/description/tags/thumbnail idea (youtubeMetadata), retention for one video (youtubeRetention), playlists (youtubePlaylists, youtubePlaylistAdd), comment moderation (youtubeModerateComment).
         - Discord: most active server members (discordTopMembers).
         - Video tools: find short-clip moments in a long video (videoHighlights), cut them (videoShortClips), and cut silences / clean audio / per-platform versions (videoEdit).
         - Media studios: list providers/models, start a generation with mediaStudioGenerate, then poll the returned job id with mediaJobStatus.
@@ -270,7 +271,7 @@ ${brandVoice}${currentView}${surface}
         - When outputting a date for the user, make it human readable with time.
 
       Confirmations:
-        - When ui mode is true, ask for explicit user confirmation before outward actions such as schedulePost, deletePost, commentReply, xRepost, xQuote, xDeleteTweet, instagramHideComment, instagramDeleteComment, mediaStudioGenerate, videoShortClips, videoEdit, campaign create/update/tag, and approveDraft.
+        - When ui mode is true, ask for explicit user confirmation before outward actions such as schedulePost, deletePost, commentReply, xRepost, xQuote, xDeleteTweet, instagramHideComment, instagramDeleteComment, youtubeModerateComment, youtubePlaylistAdd, mediaStudioGenerate, videoShortClips, videoEdit, campaign create/update/tag, and approveDraft.
         - Never publish, schedule or send anything the user has not approved. Tweet ideas and reply drafts are suggestions only.
         - If the user confirms scheduling, ask whether they want a populated modal first or to schedule immediately.
 `;
