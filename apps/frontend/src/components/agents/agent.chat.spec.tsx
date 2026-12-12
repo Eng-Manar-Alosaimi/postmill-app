@@ -102,7 +102,7 @@ vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({
   useFetch: () => fetchMock,
 }));
 
-import { AgentChat, LoadMessages, SPECIALIST_BY_TOOL, PendingApprovalCard } from './agent.chat';
+import { AgentChat, LoadMessages, SPECIALIST_BY_TOOL, PendingApprovalCard, withAttachments } from './agent.chat';
 import { fireEvent, waitFor } from '@testing-library/react';
 
 const msg = (content: string) => ({ role: 'user', content: { content } });
@@ -302,5 +302,17 @@ describe('AgentChat CopilotKit transport', () => {
         agent: 'postmill',
       })
     );
+  });
+});
+
+describe('withAttachments', () => {
+  it('leaves a message without attachments unchanged', () => {
+    expect(withAttachments('hi', [])).toBe('hi');
+  });
+
+  it('adds a preview line and the file id + url for the agent', () => {
+    const out = withAttachments('post this', [{ id: 'f1', path: 'https://h/uploads/DEMO.mp4' }]);
+    expect(out).toContain('Video: https://h/uploads/DEMO.mp4\n');
+    expect(out).toContain('[--attachments--][{"fileId":"f1","url":"https://h/uploads/DEMO.mp4"}][--attachments--]');
   });
 });

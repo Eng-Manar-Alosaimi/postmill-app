@@ -272,7 +272,8 @@ const Message: FC<UserMessageProps> = (props) => {
       .replace(
         /(\[--integrations--\][\s\S]*?\[--integrations--\])/g,
         () => ``
-      );
+      )
+      .replace(/\[--attachments--\][\s\S]*?\[--attachments--\]/g, () => ``);
   }, [props.message?.content]);
   return (
     <SafeContent
@@ -280,6 +281,23 @@ const Message: FC<UserMessageProps> = (props) => {
       content={convertContentToImagesAndVideo}
     />
   );
+};
+
+const VIDEO_PATH = /\.(mp4|mov|webm|m4v)(\?|$)/i;
+
+/**
+ * The chat input only sends text, so attachments picked in the composer are
+ * written into the message: a preview line per file (rendered by Message) and
+ * a hidden block with each file's id and URL for the agent (video tools need
+ * the id, posts need the URL).
+ */
+export const withAttachments = (text: string, media: MediaAttachment[]) => {
+  if (!media.length) return text;
+  const previews = media
+    .map((m) => `${VIDEO_PATH.test(m.path) ? 'Video' : 'Image'}: ${m.path}\n`)
+    .join('');
+  const block = JSON.stringify(media.map((m) => ({ fileId: m.id, url: m.path })));
+  return `${text}\n\n${previews}[--attachments--]${block}[--attachments--]`;
 };
 
 const NewInput: FC<InputProps> = (props) => {
@@ -296,7 +314,7 @@ const NewInput: FC<InputProps> = (props) => {
         {...props}
         onChange={setValue}
         onSend={(text: string) => {
-          const send = props.onSend(text);
+          const send = props.onSend(withAttachments(text, media));
           setValue('');
           setMedia([]);
           return send;
