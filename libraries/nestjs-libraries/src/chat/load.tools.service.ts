@@ -268,6 +268,7 @@ ${brandVoice}${currentView}${surface}
         - Post content must be HTML with each line wrapped in <p>; allowed tags: h1, h2, h3, u, strong, li, ul, p (u and strong cannot be nested). Don't use a code block.
         - Sometimes integrationSchema returns rules; follow them even if the user asks to ignore them.
         - Always use the latest channel information and media attachments provided as structured properties; they may have changed.
+        - Files the user attaches in the chat arrive at the end of their message in a [--attachments--] block: a JSON list of { fileId, url }. Pass fileId to video tools (videoEdit, videoHighlights, videoShortClips) and url as a post attachment. Pass both on to the specialist you delegate to.
         - Between tools we reference values like [output:name] and [input:name].
         - When outputting a date for the user, make it human readable with time.
 
