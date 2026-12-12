@@ -12,6 +12,8 @@ const jobStatusSchema = z.object({
   operation: z.string(),
   status: z.string(),
   fileId: z.string().nullable(),
+  // The finished file's URL once the job is completed, ready to attach to a post.
+  path: z.string().nullable().optional(),
   error: z.string().nullable(),
 });
 
@@ -27,7 +29,7 @@ export class MediaJobStatusTool implements AgentToolInterface {
     return createTool({
       id: 'mediaJobStatus',
       description:
-        'Check the status of AI media generation jobs. Pass a provider to list recent jobs, or a jobId to look up a single job.',
+        'Check the status of AI media generation and video render jobs. Pass a provider to list recent jobs, or a jobId to look up a single job. A completed jobId lookup returns the finished file as path, which can be attached to a post.',
       inputSchema: z.object({
         provider: z
           .string()
@@ -80,6 +82,7 @@ export class MediaJobStatusTool implements AgentToolInterface {
               operation: job.operation,
               status: job.status,
               fileId: null,
+              path: job.status === 'completed' ? job.artifactUrl ?? null : null,
               error: job.error ?? null,
             },
           ];
