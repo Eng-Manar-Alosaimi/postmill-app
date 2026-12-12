@@ -41,6 +41,12 @@ import { BrandMemoryReindexTool } from '@postmill-ai/nestjs-libraries/chat/tools
 // Fork tools: the platform's own AI features, exposed to the one assistant
 import { XTrendsTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.trends.tool';
 import { XTweetIdeasTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.tweet.ideas.tool';
+import { XMentionsTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.mentions.tool';
+import { XSearchTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.search.tool';
+import { XThreadWriterTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.thread.writer.tool';
+import { XRepostTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.repost.tool';
+import { XQuoteTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.quote.tool';
+import { XDeleteTweetTool } from '@postmill-ai/nestjs-libraries/chat/tools/x.delete.tool';
 import { PerformanceSummaryTool } from '@postmill-ai/nestjs-libraries/chat/tools/performance.summary.tool';
 import { DiscordTopMembersTool } from '@postmill-ai/nestjs-libraries/chat/tools/discord.top.members.tool';
 import { CommentReplyDraftTool } from '@postmill-ai/nestjs-libraries/chat/tools/comments.reply.draft.tool';
@@ -107,6 +113,12 @@ export const toolList = [
   // Fork: X trends and summaries and Discord and reply drafts and video tools
   XTrendsTool,
   XTweetIdeasTool,
+  XMentionsTool,
+  XSearchTool,
+  XThreadWriterTool,
+  XRepostTool,
+  XQuoteTool,
+  XDeleteTweetTool,
   PerformanceSummaryTool,
   DiscordTopMembersTool,
   CommentReplyDraftTool,

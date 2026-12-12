@@ -17,6 +17,7 @@ describe('collectIntegrationIds', () => {
         socialPost: [{ integrationId: 'b', value: [{ integrationId: 'a' }] }],
       }).sort()
     ).toEqual(['a', 'b']);
+    expect(collectIntegrationIds({ integrationIds: ['c', 'd'] })).toEqual(['c', 'd']);
     expect(collectIntegrationIds({ postId: 'p' })).toEqual([]);
   });
 });

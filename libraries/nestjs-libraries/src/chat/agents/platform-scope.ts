@@ -4,7 +4,7 @@
  * that mixes up two channel ids could schedule a tweet on TikTok.
  */
 
-/** Every `integrationId` string anywhere in a tool's input (nested arrays included). */
+/** Every channel id (`integrationId` / `integrationIds`) anywhere in a tool's input. */
 export const collectIntegrationIds = (input: unknown): string[] => {
   const found = new Set<string>();
   const walk = (value: unknown) => {
@@ -16,6 +16,8 @@ export const collectIntegrationIds = (input: unknown): string[] => {
     for (const [key, inner] of Object.entries(value)) {
       if (key === 'integrationId' && typeof inner === 'string' && inner) {
         found.add(inner);
+      } else if (key === 'integrationIds' && Array.isArray(inner)) {
+        inner.filter((id) => typeof id === 'string' && id).forEach((id) => found.add(id));
       } else {
         walk(inner);
       }

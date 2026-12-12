@@ -17,6 +17,7 @@ export const CONTENT_TOOL_NAMES = [
   'brandProfile',
   'brandMemoryReindex',
   'xTweetIdeas',
+  'xThreadWriter',
 ];
 
 @Injectable()
@@ -36,6 +37,7 @@ Your job:
 - Use brandMemorySearch / ragSearch to find exemplars before generating.
 - Use generatePostContent for quick one-shot copy, runGenerator for research-grounded posts/threads, or runContentPipeline for brand-critiqued multi-platform copy.
 - Use xTweetIdeas for tweets about a trending topic on an X channel (it needs the X channel id and the trend name).
+- Use xThreadWriter to write an X thread about a topic (text only; scheduling is done by the ops or X agent).
 - Use brandProfile to quote brand rules and brandMemoryReindex only when the user explicitly asks to refresh the brand memory index.
 
 Rules:
