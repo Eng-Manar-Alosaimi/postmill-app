@@ -12,6 +12,8 @@ import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/i
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
 import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
 import { decryptIntegrationTokens } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils';
+import { RefreshIntegrationService } from '@postmill-ai/nestjs-libraries/integrations/refresh.integration.service';
+import { refreshIfExpiring } from './fresh-channel-token';
 
 export type YoutubeModeration = 'heldForReview' | 'rejected' | 'published';
 
@@ -55,6 +57,7 @@ export class YoutubeActionsService {
     private _commentsRepository: SocialCommentsRepository,
     private _integrationManager: IntegrationManager,
     private _aiModelProvider: AIModelProvider,
+    private _refreshIntegration: RefreshIntegrationService,
   ) {}
 
   async moderateComment(orgId: string, integrationId: string, commentId: string, status: YoutubeModeration) {
@@ -216,6 +219,7 @@ export class YoutubeActionsService {
     if (!integration || integration.providerIdentifier !== 'youtube') {
       throw new NotFoundException('YouTube channel not found');
     }
+    await refreshIfExpiring(integration, this._refreshIntegration);
     const provider = this._integrationManager.getSocialIntegrationUnchecked(
       integration.providerIdentifier,
       integration.providerVersion ?? undefined,

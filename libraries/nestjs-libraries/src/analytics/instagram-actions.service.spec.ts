@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('@postmill-ai/nestjs-libraries/integrations/refresh.integration.service', () => ({ RefreshIntegrationService: class {} }));
 vi.mock('@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils', () => ({
   decryptIntegrationTokens: vi.fn((i: any) => i),
 }));
@@ -53,7 +54,7 @@ describe('InstagramActionsService', () => {
     };
     const manager = { getSocialIntegrationUnchecked: vi.fn().mockReturnValue(provider) };
     ai = { generateObject: vi.fn() };
-    service = new InstagramActionsService(repo, comments, manager as any, ai);
+    service = new InstagramActionsService(repo, comments, manager as any, ai, { refresh: vi.fn() } as any);
   });
 
   it('reads tagged posts and stories for an Instagram channel', async () => {

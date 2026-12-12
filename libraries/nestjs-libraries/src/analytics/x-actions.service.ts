@@ -13,6 +13,8 @@ import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provi
 import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
 import { ioRedis } from '@postmill-ai/nestjs-libraries/redis/redis.service';
 import { decryptIntegrationTokens } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils';
+import { RefreshIntegrationService } from '@postmill-ai/nestjs-libraries/integrations/refresh.integration.service';
+import { refreshIfExpiring } from './fresh-channel-token';
 
 /** One X post as the read tools return it (mirrors the X adapter's XPostSummary). */
 export interface XPost {
@@ -58,6 +60,7 @@ export class XActionsService {
     private _analyticsRepository: AnalyticsRepository,
     private _integrationManager: IntegrationManager,
     private _aiModelProvider: AIModelProvider,
+    private _refreshIntegration: RefreshIntegrationService,
   ) {}
 
   async mentions(orgId: string, integrationId: string): Promise<{ posts: XPost[]; fetchedAt: string }> {
@@ -204,6 +207,7 @@ export class XActionsService {
     if (!integration || integration.providerIdentifier !== 'x') {
       throw new NotFoundException('X channel not found');
     }
+    await refreshIfExpiring(integration, this._refreshIntegration);
     const provider = this._integrationManager.getSocialIntegrationUnchecked(
       integration.providerIdentifier,
       integration.providerVersion ?? undefined,

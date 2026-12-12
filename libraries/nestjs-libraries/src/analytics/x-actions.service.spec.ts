@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('@postmill-ai/nestjs-libraries/integrations/refresh.integration.service', () => ({ RefreshIntegrationService: class {} }));
 vi.mock('@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils', () => ({
   decryptIntegrationTokens: vi.fn((i: any) => i),
 }));
@@ -54,7 +55,7 @@ describe('XActionsService', () => {
       requireClientInformation: vi.fn().mockResolvedValue({ client_id: 'k', client_secret: 's' }),
     };
     ai = { generateObject: vi.fn() };
-    service = new XActionsService(repo, manager as any, ai);
+    service = new XActionsService(repo, manager as any, ai, { refresh: vi.fn() } as any);
   });
 
   it('reads mentions once, then serves them from the cache', async () => {
