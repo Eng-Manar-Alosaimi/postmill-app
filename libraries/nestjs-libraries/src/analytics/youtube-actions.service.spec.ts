@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('@postmill-ai/nestjs-libraries/integrations/refresh.integration.service', () => ({ RefreshIntegrationService: class {} }));
+vi.mock('@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils', () => ({
+  decryptIntegrationTokens: vi.fn((i: any) => i),
+}));
 
 vi.mock('@postmill-ai/nestjs-libraries/ai/ai-model.provider', () => ({ AIModelProvider: class {} }));
 vi.mock('@postmill-ai/nestjs-libraries/integrations/integration.manager', () => ({ IntegrationManager: class {} }));
@@ -38,6 +42,7 @@ describe('YoutubeActionsService', () => {
       comments,
       { getSocialIntegrationUnchecked: vi.fn().mockReturnValue(provider) } as any,
       ai,
+      { refresh: vi.fn() } as any,
     );
   });
 

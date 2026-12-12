@@ -8,6 +8,7 @@ import {
 import { AnalyticsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/analytics/analytics.repository';
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
 import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
+import { decryptIntegrationTokens } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils';
 
 const MAX_TEXT = 3000;
 const MAX_IDEAS = 10;
@@ -113,7 +114,10 @@ export class TiktokActionsService {
   }
 
   private async _tiktok(orgId: string, integrationId: string) {
-    const [integration] = await this._analyticsRepository.getIntegrations(orgId, [integrationId]);
+    // Tokens are encrypted at rest; this repository read returns them as stored.
+    const [integration] = (await this._analyticsRepository.getIntegrations(orgId, [integrationId])).map(
+      decryptIntegrationTokens,
+    );
     if (!integration || integration.providerIdentifier !== 'tiktok') {
       throw new NotFoundException('TikTok channel not found');
     }

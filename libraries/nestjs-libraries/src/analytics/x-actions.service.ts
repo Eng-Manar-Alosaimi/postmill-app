@@ -12,6 +12,9 @@ import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/i
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
 import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
 import { ioRedis } from '@postmill-ai/nestjs-libraries/redis/redis.service';
+import { decryptIntegrationTokens } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils';
+import { RefreshIntegrationService } from '@postmill-ai/nestjs-libraries/integrations/refresh.integration.service';
+import { refreshIfExpiring } from './fresh-channel-token';
 
 /** One X post as the read tools return it (mirrors the X adapter's XPostSummary). */
 export interface XPost {
@@ -57,6 +60,7 @@ export class XActionsService {
     private _analyticsRepository: AnalyticsRepository,
     private _integrationManager: IntegrationManager,
     private _aiModelProvider: AIModelProvider,
+    private _refreshIntegration: RefreshIntegrationService,
   ) {}
 
   async mentions(orgId: string, integrationId: string): Promise<{ posts: XPost[]; fetchedAt: string }> {
@@ -181,15 +185,29 @@ export class XActionsService {
       return await run();
     } catch (err: unknown) {
       this._logger.warn(`X ${what} failed: ${err instanceof Error ? err.message : String(err)}`);
+      // X API access is paid per use: say so plainly instead of "try later".
+      const code = (err as { code?: number })?.code;
+      if (code === 402) {
+        throw new ServiceUnavailableException(
+          'The X developer account has no API credits left. Add credits at console.x.com, then try again.',
+        );
+      }
+      if (code === 401) {
+        throw new ServiceUnavailableException('X no longer accepts this connection. Reconnect the X channel.');
+      }
       throw new ServiceUnavailableException(`X refused the ${what} — please try again later`);
     }
   }
 
   private async _x(orgId: string, integrationId: string) {
-    const [integration] = await this._analyticsRepository.getIntegrations(orgId, [integrationId]);
+    // Tokens are encrypted at rest; this repository read returns them as stored.
+    const [integration] = (await this._analyticsRepository.getIntegrations(orgId, [integrationId])).map(
+      decryptIntegrationTokens,
+    );
     if (!integration || integration.providerIdentifier !== 'x') {
       throw new NotFoundException('X channel not found');
     }
+    await refreshIfExpiring(integration, this._refreshIntegration);
     const provider = this._integrationManager.getSocialIntegrationUnchecked(
       integration.providerIdentifier,
       integration.providerVersion ?? undefined,

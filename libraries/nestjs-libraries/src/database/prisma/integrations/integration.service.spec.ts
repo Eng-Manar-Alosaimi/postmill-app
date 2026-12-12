@@ -254,3 +254,27 @@ describe('IntegrationService.deleteChannel', () => {
     expect(inngest.send).not.toHaveBeenCalled();
   });
 });
+
+describe('IntegrationService.createOrUpdateIntegration (picture copy)', () => {
+  it('still saves a refreshed token when the old picture URL cannot be fetched', async () => {
+    const repository = {
+      existsByInternalId: vi.fn().mockResolvedValue({ id: 'i1' }),
+      createOrUpdateIntegration: vi.fn().mockResolvedValue({ id: 'i1' }),
+    } as any;
+    const storage = {
+      getLocalAdapterForOrg: vi.fn().mockResolvedValue({
+        uploadSimple: vi.fn().mockRejectedValue(new Error('Blocked URL')),
+      }),
+    } as any;
+    const service = new IntegrationService(repository, {} as any, {} as any, {} as any, {} as any, storage, {} as any);
+
+    await service.createOrUpdateIntegration(
+      undefined, false, 'org-1', 'Manar', 'https://old-host.example/pic.jpg', 'social',
+      'yt-1', 'youtube', 'new-token', 'refresh', 3600,
+    );
+
+    const args = repository.createOrUpdateIntegration.mock.calls[0];
+    expect(args[4]).toBe('https://old-host.example/pic.jpg');
+    expect(args[8]).toBe('new-token');
+  });
+});
