@@ -427,7 +427,9 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
   return (
     <div
       className={clsx(
-        'fixed inset-0 z-100 flex items-center justify-center bg-black/50',
+        // Above the mobile bottom tab bar (z-200), which otherwise covers the
+        // picker's footer and its Confirm button on narrow windows.
+        'fixed inset-0 z-[210] flex items-center justify-center bg-black/50',
         isMediaDragging && 'pointer-events-none opacity-0'
       )}
       onDragEnd={(event) => {
