@@ -46,7 +46,7 @@ Postmill's chat agent is a Mastra/CopilotKit agent that lives at `/agents`. It u
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-* When `AGENT_SUPERVISOR_ENABLED` is not `false`, a supervisor agent routes to domain specialists (`content`, `media`, `analytics`, `ops`).
+* When `AGENT_SUPERVISOR_ENABLED` is not `false`, a supervisor agent routes to domain specialists (`content`, `media`, `analytics`, `ops`) and to one platform specialist per platform (`x`, `instagram`, `youtube`, `tiktok`).
 * When the supervisor is disabled, a single flat agent owns all tools directly.
 * The same tool set is exposed through the MCP/A2A server; agent tools are not duplicated for MCP callers.
 
@@ -60,6 +60,12 @@ Postmill's chat agent is a Mastra/CopilotKit agent that lives at `/agents`. It u
 | `media` | Image/video/audio generation, media studios, stock/library search, Designer | `generateImageTool`, `generateVideoTool`, `mediaStudioGenerate`, `mediaJobStatus`, `listMediaProviders`, `listMediaModels`, `filesSearch`, `stockSearch`, `uploadFromUrlTool`, `designerDesign` |
 | `analytics` | Analytics overviews, best-time heatmap, recommendations, per-post metrics, watchlist | `analyticsOverview`, `bestTime`, `recommendations`, `analyticsPost`, `watchlist` |
 | `ops` | Scheduling posts, campaign management, comments inbox/replies, post operations | `integrationSchema`, `triggerTool`, `schedulePostTool`, `listPosts`, `getPost`, `reschedulePost`, `deletePost`, `approveDraft`, `campaignCreate`, `campaignUpdate`, `campaignDashboard`, `campaignTag`, `commentsInbox`, `commentReply` |
+
+### Platform specialists
+
+`chat/agents/platform.agents.ts` builds one agent per platform from the `PLATFORMS` list (`x`, `instagram`, `youtube`, `tiktok`). Each gets `PLATFORM_SHARED_TOOL_NAMES` (calendar, scheduling, comments, analytics, brand-voice copy) plus its own `toolNames` (X: `xTrends`, `xTweetIdeas`). A request about one of these platforms goes to its agent; workspace-wide work (campaigns, brand memory, other platforms) stays with the domain specialists, and media generation stays with `media`.
+
+Every platform agent's tools are wrapped by `scopeToolsToPlatform` (`chat/agents/platform-scope.ts`): any `integrationId` in a call's input must be a channel of that platform in the caller's org, or the call fails before the tool runs. To add a platform, add an entry to `PLATFORMS`; to give a platform a new tool, register it in `tool.list.ts`, add it to a domain specialist (the MCP parity test needs every tool there) and to that platform's `toolNames`.
 
 The supervisor only owns `integrationList` (the connected-channel lister — it answers "which/how many channels" itself) directly; everything else is delegated. Channels are org-scoped; there is no per-client grouping tool.
 

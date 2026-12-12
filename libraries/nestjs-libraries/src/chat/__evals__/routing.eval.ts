@@ -27,6 +27,7 @@ import { CONTENT_TOOL_NAMES } from '@postmill-ai/nestjs-libraries/chat/agents/co
 import { MEDIA_TOOL_NAMES } from '@postmill-ai/nestjs-libraries/chat/agents/media.agent';
 import { ANALYTICS_TOOL_NAMES } from '@postmill-ai/nestjs-libraries/chat/agents/analytics.agent';
 import { OPS_TOOL_NAMES } from '@postmill-ai/nestjs-libraries/chat/agents/ops.agent';
+import { PlatformAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/platform.agents';
 import { ToolFirewallService } from '@postmill-ai/nestjs-libraries/ai/governance/tool-firewall.service';
 import { toolList } from '@postmill-ai/nestjs-libraries/chat/tools/tool.list';
 import { ModuleRef } from '@nestjs/core';
@@ -141,6 +142,7 @@ const buildLoadToolsService = async () => {
     new AnalyticsAgentBuilder(aiModelProvider),
     new OpsAgentBuilder(aiModelProvider),
     new CommsConfirmationGate(stubRedis() as any),
+    new PlatformAgentBuilder(aiModelProvider, { getIntegrationsList: async () => [] } as any),
   );
 };
 

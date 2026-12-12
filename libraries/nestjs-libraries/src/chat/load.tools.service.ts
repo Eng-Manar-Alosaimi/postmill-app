@@ -16,6 +16,7 @@ import { ContentAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/c
 import { MediaAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/media.agent';
 import { AnalyticsAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/analytics.agent';
 import { OpsAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/ops.agent';
+import { PlatformAgentBuilder } from '@postmill-ai/nestjs-libraries/chat/agents/platform.agents';
 import { CommsConfirmationGate } from '@postmill-ai/nestjs-libraries/chat/tools/comms-confirmation.gate';
 
 // The supervisor holds only this tool directly; specialists partition the
@@ -55,6 +56,7 @@ export class LoadToolsService {
     private _analyticsBuilder: AnalyticsAgentBuilder,
     private _opsBuilder: OpsAgentBuilder,
     private _commsGate: CommsConfirmationGate,
+    private _platformBuilder: PlatformAgentBuilder,
   ) {}
 
   private async _getBrandVoice(orgId: string): Promise<string> {
@@ -285,13 +287,23 @@ ${brandVoice}${currentView}${surface}
 ${brandVoice}${currentView}${surface}
       You are the Postmill supervisor agent. Your job is to understand the user's intent, then route to the correct specialist agent. You own one tool directly: integrationList — call it yourself whenever the user asks which channels are connected, how many channels are configured, or needs a channel id. "Channels" are the workspace's connected social accounts.
 
-      Specialists:
+      Platform specialists (one per platform; each handles posts, calendar, comments and analytics for its own channels only):
+        - x — the user's X (Twitter) channels, plus X trends and tweet ideas.
+        - instagram — the user's Instagram channels.
+        - youtube — the user's YouTube channels.
+        - tiktok — the user's TikTok channels.
+
+      Workspace specialists:
         - content — drafts, rewriting, brand-voice copy, RAG/brand-memory searches, the research-grounded generator, and tweet ideas for an X trend.
         - media — image/video generation, media studios, stock/library search, uploads, Designer, and video tools (long video to short clips, silence cut, audio cleanup, per-platform versions).
         - analytics — analytics overviews, written "what happened / what to do" summaries, best-time heatmap, recommendations, per-post metrics, competitor watchlist, X trends, Discord top members.
         - ops — scheduling posts, campaign management, comments inbox/replies and AI reply drafts, post operations (list/get/reschedule/delete/approve).
 
       Routing rules:
+        - A request about one platform among X, Instagram, YouTube or TikTok ("what is happening on TikTok", "reply to my Instagram comments", "schedule a tweet") goes to that platform's specialist.
+        - A request across several of those platforms ("compare my platforms", "how did I do this week everywhere") goes to each platform specialist it covers; combine their answers into one reply.
+        - Media generation, video editing and the Designer always go to media, also when the result is for one platform; then hand the file to the platform specialist to post it.
+        - Campaigns, brand memory, the research generator, and channels on any other platform (LinkedIn, Facebook, Discord, ...) go to the workspace specialists.
         - If the request mixes domains, break it into steps and delegate each step to the right specialist (e.g. "what is trending, write a tweet and schedule it tomorrow" = analytics → content → ops).
         - Reply in the user's language (Arabic when they write Arabic).
         - Never publish, schedule or send anything the user has not approved. Tweet ideas and reply drafts are suggestions only.
@@ -358,6 +370,7 @@ ${brandVoice}${currentView}${surface}
         media: this._mediaBuilder.agent(tools),
         analytics: this._analyticsBuilder.agent(tools),
         ops: this._opsBuilder.agent(tools),
+        ...this._platformBuilder.agents(tools),
       },
       memory: new Memory({
         storage: pStore,
