@@ -87,9 +87,25 @@ describe('MediaJobStatusTool', () => {
         operation: 'image',
         status: 'failed',
         fileId: null,
+        path: null,
         error: 'Provider error',
       },
     ]);
+  });
+
+  it('returns the finished file path for a completed render job', async () => {
+    const lifecycle = {
+      getJob: vi.fn().mockResolvedValue({
+        id: 'job-4',
+        operation: 'video',
+        status: 'completed',
+        artifactUrl: 'https://app.example.com/uploads/org/clip-shorts.mp4',
+        organizationId: org.id,
+      }),
+    };
+    const tool = new MediaJobStatusTool({ listJobs: vi.fn() } as any, lifecycle as any);
+    const result = await executeTool(tool, { inputData: { jobId: 'job-4' }, organization: org, user, access: { mode: 'user' } });
+    expect((result as any)[0].path).toBe('https://app.example.com/uploads/org/clip-shorts.mp4');
   });
 
   it('does not leak another tenant job (foreign organizationId → not found)', async () => {
