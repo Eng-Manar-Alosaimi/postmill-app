@@ -74,6 +74,11 @@ describe('XActionsService', () => {
     expect(provider.mentions).toHaveBeenCalledWith('42', 'oauth2:plain', X_MENTIONS_MAX, expect.anything());
   });
 
+  it('says plainly when the X developer account is out of API credits', async () => {
+    provider.mentions.mockRejectedValue(Object.assign(new Error('Request failed with code 402'), { code: 402 }));
+    await expect(service.mentions('org1', 'int1')).rejects.toThrow(/no API credits left/);
+  });
+
   it('searches with a capped count and a per-query cache key', async () => {
     await service.search('org1', 'int1', '  #Launch ');
     expect(provider.search).toHaveBeenCalledWith('tok:sec', '#Launch', X_SEARCH_MAX, expect.anything());

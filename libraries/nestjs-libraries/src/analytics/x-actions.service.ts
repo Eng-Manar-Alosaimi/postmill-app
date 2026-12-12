@@ -182,6 +182,16 @@ export class XActionsService {
       return await run();
     } catch (err: unknown) {
       this._logger.warn(`X ${what} failed: ${err instanceof Error ? err.message : String(err)}`);
+      // X API access is paid per use: say so plainly instead of "try later".
+      const code = (err as { code?: number })?.code;
+      if (code === 402) {
+        throw new ServiceUnavailableException(
+          'The X developer account has no API credits left. Add credits at console.x.com, then try again.',
+        );
+      }
+      if (code === 401) {
+        throw new ServiceUnavailableException('X no longer accepts this connection. Reconnect the X channel.');
+      }
       throw new ServiceUnavailableException(`X refused the ${what} — please try again later`);
     }
   }
