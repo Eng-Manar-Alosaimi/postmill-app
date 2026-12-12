@@ -212,8 +212,18 @@ export class IntegrationService {
     providerVersion = 'v1',
     rootInternalId?: string
   ) {
+    // A token refresh passes the stored picture URL back in. If that URL can no
+    // longer be fetched (e.g. the instance moved host), keep it as it is rather
+    // than failing the refresh and dropping the new token.
     const uploadedPicture = picture
-      ? await (await this._storageService.getLocalAdapterForOrg(org, true)).uploadSimple(picture)
+      ? await (await this._storageService.getLocalAdapterForOrg(org, true))
+          .uploadSimple(picture)
+          .catch((err: unknown) => {
+            this._logger.warn(
+              `Could not copy the channel picture, keeping the old one: ${err instanceof Error ? err.message : String(err)}`,
+            );
+            return picture;
+          })
       : undefined;
 
     // Detect a brand-new social channel connect (vs a re-auth / token refresh of
