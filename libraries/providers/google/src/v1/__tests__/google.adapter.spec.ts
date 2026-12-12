@@ -83,6 +83,22 @@ describe('GoogleAdapter', () => {
       expect(result.ok).toBe(false);
       expect(result.error).toBe('API key is required');
     });
+
+    it('checks the key by listing models, without a slow generate call', async () => {
+      const { createGoogleGenerativeAI } = await import('@ai-sdk/google');
+      const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ models: [] }) });
+      adapter.setSafeFetch(fetch as any);
+      await expect(adapter.validateCredentials({ apiKey: 'k' })).resolves.toEqual({ ok: true });
+      expect(fetch.mock.calls[0][1].headers['x-goog-api-key']).toBe('k');
+      expect(createGoogleGenerativeAI).not.toHaveBeenCalled();
+    });
+
+    it('returns the reason Google gives when the key is rejected', async () => {
+      adapter.setSafeFetch(
+        vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: { message: 'API key not valid.' } }) }) as any,
+      );
+      await expect(adapter.validateCredentials({ apiKey: 'bad' })).resolves.toEqual({ ok: false, error: 'API key not valid.' });
+    });
   });
 
   describe('createLanguageModel', () => {
