@@ -22,6 +22,8 @@ export const CONTENT_TOOL_NAMES = [
   'instagramIdeas',
   'youtubeIdeas',
   'youtubeMetadata',
+  'tiktokIdeas',
+  'tiktokCaption',
 ];
 
 @Injectable()
@@ -44,6 +46,7 @@ Your job:
 - Use xThreadWriter to write an X thread about a topic (text only; scheduling is done by the ops or X agent).
 - Use instagramCaption for an Instagram caption with hashtags, and instagramIdeas for reel/carousel/post ideas (text only).
 - Use youtubeIdeas for video/Shorts ideas, and youtubeMetadata for titles, description, tags and a thumbnail idea (text only).
+- Use tiktokIdeas for TikTok video ideas with a hook and script, and tiktokCaption for a short caption with hashtags (text only).
 - Use brandProfile to quote brand rules and brandMemoryReindex only when the user explicitly asks to refresh the brand memory index.
 
 Rules:

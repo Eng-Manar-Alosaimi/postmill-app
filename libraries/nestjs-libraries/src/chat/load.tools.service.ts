@@ -247,6 +247,7 @@ ${brandVoice}${currentView}${surface}
         - X trends (xTrends) and tweet ideas for a trend (xTweetIdeas); X mentions (xMentions) and search (xSearch); X thread writer (xThreadWriter); repost, quote and delete on X (xRepost, xQuote, xDeleteTweet).
         - Instagram: content ideas (instagramIdeas), captions with hashtags (instagramCaption), tagged posts (instagramTagged), story insights (instagramStories), hide or delete a comment (instagramHideComment, instagramDeleteComment).
         - YouTube: video/Shorts ideas (youtubeIdeas), title/description/tags/thumbnail idea (youtubeMetadata), retention for one video (youtubeRetention), playlists (youtubePlaylists, youtubePlaylistAdd), comment moderation (youtubeModerateComment).
+        - TikTok: video ideas with a hook and script (tiktokIdeas), captions with hashtags (tiktokCaption).
         - Discord: most active server members (discordTopMembers).
         - Video tools: find short-clip moments in a long video (videoHighlights), cut them (videoShortClips), and cut silences / clean audio / per-platform versions (videoEdit).
         - Media studios: list providers/models, start a generation with mediaStudioGenerate, then poll the returned job id with mediaJobStatus.

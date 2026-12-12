@@ -93,9 +93,12 @@ export const PLATFORMS: PlatformSpec[] = [
     id: 'tiktok',
     name: 'TikTok',
     providers: ['tiktok'],
-    toolNames: [],
+    toolNames: ['tiktokIdeas', 'tiktokCaption'],
     notes: `- Posts: a video or a photo post. It can go out directly or as a draft the user finishes in the TikTok app (channel settings via integrationSchema).
-- Comments: TikTok does not give this app access to comments yet; say so if asked.`,
+- Comments: TikTok does not give this app access to comments yet; say so if asked.
+- Ideas and captions: tiktokIdeas for video ideas with a hook and a short script; tiktokCaption for a short caption with 3-6 hashtags (text only).
+- Repurposing a video for TikTok (vertical cut, silences removed, clips from a long video) is media work: hand it to the media specialist (videoEdit with the tiktok preset, videoShortClips), then schedule the result here.
+- Best time: bestTime with this channel's id.`,
   },
 ];
 
