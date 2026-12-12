@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils', () => ({
+  decryptIntegrationTokens: vi.fn((i: any) => i),
+}));
 
 const redis = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock('@postmill-ai/nestjs-libraries/redis/redis.service', () => ({ ioRedis: redis }));
@@ -14,6 +17,7 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { decryptIntegrationTokens } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils';
 import { XActionsService, X_MENTIONS_MAX, X_READ_CACHE_SECONDS, X_SEARCH_MAX } from './x-actions.service';
 
 const xIntegration = {
@@ -62,6 +66,12 @@ describe('XActionsService', () => {
     redis.get.mockResolvedValue(JSON.stringify(first));
     await service.mentions('org1', 'int1');
     expect(provider.mentions).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls X with the decrypted channel token, not the stored ciphertext', async () => {
+    vi.mocked(decryptIntegrationTokens).mockImplementationOnce((i: any) => ({ ...i, token: 'oauth2:plain' }));
+    await service.mentions('org1', 'int1');
+    expect(provider.mentions).toHaveBeenCalledWith('42', 'oauth2:plain', X_MENTIONS_MAX, expect.anything());
   });
 
   it('searches with a capped count and a per-query cache key', async () => {

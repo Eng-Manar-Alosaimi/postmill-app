@@ -11,6 +11,7 @@ import { SocialCommentsRepository } from '@postmill-ai/nestjs-libraries/database
 import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/integration.manager';
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
 import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
+import { decryptIntegrationTokens } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils';
 
 export type YoutubeModeration = 'heldForReview' | 'rejected' | 'published';
 
@@ -208,7 +209,10 @@ export class YoutubeActionsService {
   }
 
   private async _youtube(orgId: string, integrationId: string) {
-    const [integration] = await this._analyticsRepository.getIntegrations(orgId, [integrationId]);
+    // Tokens are encrypted at rest; this repository read returns them as stored.
+    const [integration] = (await this._analyticsRepository.getIntegrations(orgId, [integrationId])).map(
+      decryptIntegrationTokens,
+    );
     if (!integration || integration.providerIdentifier !== 'youtube') {
       throw new NotFoundException('YouTube channel not found');
     }

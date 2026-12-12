@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils', () => ({
+  decryptIntegrationTokens: vi.fn((i: any) => i),
+}));
 
 const redis = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock('@postmill-ai/nestjs-libraries/redis/redis.service', () => ({ ioRedis: redis }));

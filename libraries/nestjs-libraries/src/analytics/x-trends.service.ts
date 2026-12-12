@@ -17,6 +17,7 @@ import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/i
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
 import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
 import { ioRedis } from '@postmill-ai/nestjs-libraries/redis/redis.service';
+import { decryptIntegrationTokens } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration-token.utils';
 
 // X bills every trends read, so a channel's trends are fetched at most once
 // per window and served from Redis in between.
@@ -132,7 +133,10 @@ export class XTrendsService {
   }
 
   private async _getXIntegration(orgId: string, integrationId: string) {
-    const [integration] = await this._analyticsRepository.getIntegrations(orgId, [integrationId]);
+    // Tokens are encrypted at rest; this repository read returns them as stored.
+    const [integration] = (await this._analyticsRepository.getIntegrations(orgId, [integrationId])).map(
+      decryptIntegrationTokens,
+    );
     if (!integration || integration.providerIdentifier !== 'x') {
       throw new NotFoundException('X channel not found');
     }
