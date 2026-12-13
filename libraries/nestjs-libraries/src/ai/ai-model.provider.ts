@@ -72,6 +72,28 @@ export interface ResolvedConfig {
 
 const MAX_RETRIES = 3;
 
+// A provider that answers "busy, try again" (HTTP 503) usually recovers within
+// seconds. Retry those calls a couple of times before failing a whole agent run;
+// quota (429) and every other error fail at once.
+const BUSY_RETRY_DELAYS_MS = [2000, 5000];
+
+export async function retryWhenProviderBusy<T>(
+  call: () => Promise<T>,
+  toError: (err: unknown) => unknown,
+  delays: number[] = BUSY_RETRY_DELAYS_MS,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (raw) {
+      const err = toError(raw);
+      const busy = (err as { kind?: string })?.kind === 'unavailable';
+      if (!busy || attempt >= delays.length) throw err;
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
+  }
+}
+
 // Upstream (the org's OpenAI / Gemini / … account) failures must reach the
 // HTTP layer as a typed ProviderUpstreamError, never as the SDK's raw
 // APICallError: that one carries `statusCode` + `message`, which Nest's
@@ -712,14 +734,14 @@ export class AIModelProvider {
         throw new BudgetExceeded(budgetCheck.reason || 'Budget exceeded', scope, orgId);
       }
       let result: any;
-      try {
-        result = await (raw as any).doGenerate({
-          ...opts,
-          prompt: this._sanitizePromptToolOutputs(opts?.prompt, providerId, modelId),
-        });
-      } catch (err) {
-        throw toProviderError(err, providerId, { name: providerName }, undefined);
-      }
+      result = await retryWhenProviderBusy(
+        () =>
+          (raw as any).doGenerate({
+            ...opts,
+            prompt: this._sanitizePromptToolOutputs(opts?.prompt, providerId, modelId),
+          }),
+        (err) => toProviderError(err, providerId, { name: providerName }, undefined),
+      );
       await this._recordUsage({
         usage: result?.usage,
         span,
@@ -737,14 +759,14 @@ export class AIModelProvider {
         throw new BudgetExceeded(budgetCheck.reason || 'Budget exceeded', scope, orgId);
       }
       let response: any;
-      try {
-        response = await (raw as any).doStream({
-          ...opts,
-          prompt: this._sanitizePromptToolOutputs(opts?.prompt, providerId, modelId),
-        });
-      } catch (err) {
-        throw toProviderError(err, providerId, { name: providerName }, undefined);
-      }
+      response = await retryWhenProviderBusy(
+        () =>
+          (raw as any).doStream({
+            ...opts,
+            prompt: this._sanitizePromptToolOutputs(opts?.prompt, providerId, modelId),
+          }),
+        (err) => toProviderError(err, providerId, { name: providerName }, undefined),
+      );
       // Record exactly once per stream, whichever way the consumer drains it:
       // Mastra calls `consumeStream()`; Vercel `streamText` (CopilotKit's
       // BuiltInAgent on /copilot/chat) reads `stream` directly and never calls

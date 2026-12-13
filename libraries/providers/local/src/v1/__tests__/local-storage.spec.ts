@@ -66,6 +66,19 @@ describe('LocalStorage', () => {
       );
     });
 
+    it('reads a file saved under an earlier public address', async () => {
+      (readFileSync as any).mockReturnValue(Buffer.from('content'));
+      const adapter = new LocalStorage(logger, uploadDir);
+
+      await adapter.readFile(
+        'https://old-tunnel.trycloudflare.com/uploads/org1/2026/12/12/v.mp4',
+      );
+
+      const opened = (readFileSync as any).mock.calls[0][0] as string;
+      expect(opened).toMatch(/org1[\\/]2026[\\/]12[\\/]12[\\/]v\.mp4$/);
+      expect(opened).not.toContain('trycloudflare');
+    });
+
     it('reads a file given a simple key', async () => {
       const buffer = Buffer.from('content');
       (readFileSync as any).mockReturnValue(buffer);

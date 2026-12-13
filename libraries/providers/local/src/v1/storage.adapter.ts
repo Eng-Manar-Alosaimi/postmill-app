@@ -292,6 +292,14 @@ export class LocalStorage implements StorageCapability {
       targetPath = targetPath.slice((frontendUrl + '/uploads/').length);
     } else if (targetPath.startsWith('/uploads/')) {
       targetPath = targetPath.slice('/uploads/'.length);
+    } else if (/^https?:\/\//i.test(targetPath)) {
+      // A link saved under an earlier public address (the site moved domain,
+      // or a dev tunnel changed) still names one of our files: its path after
+      // /uploads/ is the key. _safeJoin keeps it inside the upload directory.
+      const pathname = new URL(targetPath).pathname;
+      if (pathname.startsWith('/uploads/')) {
+        targetPath = pathname.slice('/uploads/'.length);
+      }
     }
     return decodeURIComponent(targetPath.split('?')[0].split('#')[0]);
   }
