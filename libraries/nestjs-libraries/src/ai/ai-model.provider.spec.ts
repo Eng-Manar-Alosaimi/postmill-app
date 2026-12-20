@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AIModelProvider } from './ai-model.provider';
+import { AIModelProvider, retryWhenProviderBusy } from './ai-model.provider';
 import { BadRequestException } from '@nestjs/common';
 import { BudgetExceeded, GuardrailViolation } from './governance/errors';
 import { ProviderUpstreamError } from '@postmill-ai/provider-kernel';
@@ -1869,5 +1869,30 @@ describe('AIModelProvider', () => {
         output: { type: 'text', value: '' },
       });
     });
+  });
+});
+
+describe('retryWhenProviderBusy', () => {
+  const asIs = (e: unknown) => e;
+
+  it('retries a busy (503) provider and returns the later answer', async () => {
+    const call = vi
+      .fn()
+      .mockRejectedValueOnce({ kind: 'unavailable' })
+      .mockResolvedValueOnce('ok');
+    await expect(retryWhenProviderBusy(call, asIs, [0, 0])).resolves.toBe('ok');
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after the last retry with the provider error', async () => {
+    const call = vi.fn().mockRejectedValue({ kind: 'unavailable' });
+    await expect(retryWhenProviderBusy(call, asIs, [0, 0])).rejects.toEqual({ kind: 'unavailable' });
+    expect(call).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry a quota error', async () => {
+    const call = vi.fn().mockRejectedValue({ kind: 'rate_limit' });
+    await expect(retryWhenProviderBusy(call, asIs, [0, 0])).rejects.toEqual({ kind: 'rate_limit' });
+    expect(call).toHaveBeenCalledTimes(1);
   });
 });
